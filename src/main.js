@@ -887,11 +887,32 @@ function applyEnv(name, instant) {
   };
   document.body.dataset.env = name;
   if (instant || name === envName) { swap(); return; }
-  gsap.timeline()
-    .to(canvas, { opacity: 0, duration: 0.35, ease: "power2.in" })
-    .add(swap)
-    .to(canvas, { opacity: canvasOn ? 1 : 0, duration: 0.7, ease: "power2.out" }, "+=0.15");
+  gsap.killTweensOf(canvas);
+  const shown = gsap.getProperty(canvas, "opacity");
+  if (!canvasOn) {
+    // leaving 3D for a flat slide: just fade out, swap once hidden
+    gsap.to(canvas, { opacity: 0, duration: 0.5, ease: "power2.out", onComplete: swap });
+  } else if (shown < 0.05) {
+    // coming back from a flat slide: nothing to blend from
+    swap();
+    gsap.to(canvas, { opacity: 1, duration: 0.7, ease: "power2.out" });
+  } else {
+    // true crossfade: freeze the last frame on top, switch the scene underneath, dissolve the freeze
+    // (the renderer keeps its drawing buffer, so the canvas can be copied directly)
+    if (fadeCanvas.width !== canvas.width || fadeCanvas.height !== canvas.height) {
+      fadeCanvas.width = canvas.width; fadeCanvas.height = canvas.height;
+    }
+    fadeCtx.clearRect(0, 0, fadeCanvas.width, fadeCanvas.height);
+    fadeCtx.drawImage(canvas, 0, 0);
+    gsap.killTweensOf(fadeCanvas);
+    gsap.set(fadeCanvas, { opacity: shown });
+    gsap.set(canvas, { opacity: 1 });
+    swap();
+    gsap.to(fadeCanvas, { opacity: 0, duration: 0.75, ease: "power2.inOut" });
+  }
 }
+const fadeCanvas = document.getElementById("stageFade");
+const fadeCtx = fadeCanvas.getContext("2d");
 let canvasOn = true;
 
 // ---------- slides ----------
@@ -936,6 +957,17 @@ function goTo(i, instant = false) {
   current = i;
   const el = slides[i];
   slides.forEach((s, k) => s.classList.toggle("active", k === i));
+  // let the outgoing slide dissolve instead of vanishing, overlapping the new slide's entrance
+  gsap.killTweensOf(el);
+  gsap.set(el, { opacity: 1 });
+  el.classList.remove("leaving");
+  if (prev && prev !== el && !instant) {
+    prev.classList.add("leaving");
+    gsap.killTweensOf(prev);
+    gsap.to(prev, { opacity: 0, duration: 0.35, ease: "power1.out", onComplete: () => {
+      prev.classList.remove("leaving"); gsap.set(prev, { opacity: 1 });
+    } });
+  }
   document.body.classList.toggle("showcase-active", el.classList.contains("showcase"));
   history.replaceState(null, "", "#" + slideIds[i]);
   counter.textContent = `${slideIds[i]} / ${mainSlideCount}`;

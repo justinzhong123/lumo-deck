@@ -18,6 +18,7 @@
   body[data-env="light"], body[data-env="room"] { background: #ffffff; }
   body.follow-dark { background: #050508 !important; }
   #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #stageFade { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; opacity: 0; }
   #veil { position: fixed; inset: 0; pointer-events: none; transition: background .8s, opacity .8s; }
   body[data-env="room"] #veil { background: linear-gradient(90deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.85) 33%, rgba(255,255,255,0) 58%); }
   body.follow-dark #veil { background: linear-gradient(90deg, rgba(5,5,8,.84) 0%, rgba(5,5,8,.5) 33%, rgba(5,5,8,0) 54%) !important; }
@@ -28,6 +29,7 @@
 
   .slide { position: fixed; inset: 0; padding: 8vh 6.5vw; display: flex; flex-direction: column; justify-content: center; pointer-events: none; visibility: hidden; transition: color .6s; }
   .slide.active { visibility: visible; pointer-events: auto; }
+  .slide.leaving { visibility: visible; pointer-events: none; }
   .slide .in { opacity: 0; }
   .slide.center { align-items: center; text-align: center; justify-content: flex-start; padding-top: 11vh; }
   .slide.dark { color: #f5f5f7; }
@@ -194,6 +196,7 @@
 </head>
 <body data-env="light">
 <canvas id="stage"></canvas>
+<canvas id="stageFade"></canvas>
 <div id="veil"></div>
 <div id="bar"></div>
 <div class="loading">Lumo 載入中…</div>
