@@ -20,6 +20,9 @@
 - 網址後面加 `#7` 會直接跳到第 7 頁
 - 第 1 頁：按「觀看影片」或按 V，會全螢幕播放 `video/lumo_ad.mp4`，按 Esc 關閉
 - 第 7 頁：點底座旋轉、肩、肘、燈頭俯仰、燈頭左右，示範五個關節
+- 第 7_1 頁（硬體演示）：樹莓派（專案內 STEP 模型轉檔）以一條整合線接到檯燈底座，線上有資料脈衝流向檯燈；「全軸巡檢」依序驅動五個關節，也可單獨點各關節、360° 自動旋轉、拖曳環景
+- 第 1、4、7 頁：檯燈旁也放樹莓派並以整合線連接（各頁位置在 `src/rig.js` 的 `LAYOUTS`）
+- 第 9、10 頁：樹莓派放在桌面後緣、檯燈後方，以同一條整合線接檯燈；發光的資料線從樹莓派連到放在桌子右後方地上的 Home Lab NAS（Home Assistant + Mosquitto Broker），NAS 模型在 `src/nas.js`
 - 第 12 頁：點「示範：光跟著滑鼠走」，檯燈會跟著游標轉頭
 - 第 14、15 頁：點撒嬌、頑皮、傲嬌、媽媽、得力助手，檯燈會演出對應個性
 
@@ -41,5 +44,6 @@
 - `assets/deck.js`：3D 場景與動畫（原始碼在 `src/`，用 esbuild 打包）
 - `assets/lumo_glb.js`、`assets/lumo_set.js`：檯燈與書房場景模型，轉成 JS 內嵌，才能直接雙擊開啟
 - `assets/lumo.glb`、`assets/set.glb`：同樣的模型，GLB 格式
+- `assets/rpi4.glb`、`assets/rpi_glb.js`：樹莓派模型（由 `raspberry-pi-4-model-b-1.snapshot.3/` 的 STEP 轉檔並減面），場景與連線在 `src/rig.js`
 - `src/build_set_blender.py`：把書房、電腦桌、筆記本、筆四個 USDZ 組成場景的 Blender 腳本
 - 重新打包：先 `npm i three gsap esbuild`，再執行 `npx esbuild src/main.js --bundle --format=iife --minify --outfile=assets/deck.js`

@@ -16,14 +16,17 @@
   html, body { width: 100%; height: 100%; overflow: hidden; background: #ffffff; color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: .01em; }
   body { transition: background-color .8s; }
   body[data-env="light"], body[data-env="room"] { background: #ffffff; }
+  body.follow-dark { background: #050508 !important; }
   #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
   #veil { position: fixed; inset: 0; pointer-events: none; transition: background .8s, opacity .8s; }
   body[data-env="room"] #veil { background: linear-gradient(90deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.85) 33%, rgba(255,255,255,0) 58%); }
+  body.follow-dark #veil { background: linear-gradient(90deg, rgba(5,5,8,.84) 0%, rgba(5,5,8,.5) 33%, rgba(5,5,8,0) 54%) !important; }
   body[data-env="dark"] #veil { background: transparent; }
   body[data-env="light"] #veil { background: transparent; }
+  body.showcase-active #veil { background: transparent !important; }
   body.free #veil { opacity: .3; }
 
-  .slide { position: fixed; inset: 0; padding: 8vh 6.5vw; display: flex; flex-direction: column; justify-content: center; pointer-events: none; visibility: hidden; }
+  .slide { position: fixed; inset: 0; padding: 8vh 6.5vw; display: flex; flex-direction: column; justify-content: center; pointer-events: none; visibility: hidden; transition: color .6s; }
   .slide.active { visibility: visible; pointer-events: auto; }
   .slide .in { opacity: 0; }
   .slide.center { align-items: center; text-align: center; justify-content: flex-start; padding-top: 11vh; }
@@ -49,8 +52,13 @@
   .small { font-size: 1.05vw; }
 
   .bento { display: grid; gap: 1.1vw; }
-  .tile { background: var(--tile); border-radius: 1.7vw; padding: 2.6vh 1.7vw; box-shadow: 0 2px 6px rgba(0,0,0,.03); }
+  .tile { background: var(--tile); border-radius: 1.7vw; padding: 2.6vh 1.7vw; box-shadow: 0 2px 6px rgba(0,0,0,.03); transition: background .5s, box-shadow .35s; }
   .dark .tile { background: rgba(28,28,30,.82); backdrop-filter: blur(20px); box-shadow: none; }
+  .tile.hl-active { box-shadow: inset 0 0 0 2px var(--link), 0 6px 20px rgba(0,113,227,.10); }
+  .dark .tile.hl-active { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45), 0 8px 24px rgba(0,0,0,.35); }
+  .tile[data-scene-card], .tile[data-pet-card] { cursor: pointer; }
+  .tile[data-scene-card]:hover, .tile[data-pet-card]:hover { background: #ececf0; }
+  .dark .tile[data-scene-card]:hover, .dark .tile[data-pet-card]:hover { background: rgba(44,44,46,.88); }
   .tile h3 { font-size: 1.45vw; }
   .tile p { font-size: 1.08vw; color: var(--quiet); line-height: 1.5; }
   .dark .tile p { color: #a1a1a6; }
@@ -65,10 +73,10 @@
   .bento.tall .tile h3 { margin-bottom: 0; }
   .bento.privacy { gap: 1.3vw; margin-top: 3.5vh; }
   .bento.privacy .tile { min-height: 36vh; padding: 4.5vh 2vw 3.4vh; display: flex; flex-direction: column; }
-  .bento.privacy .tile-icon { width: 5.8vw; height: 5.8vw; border-radius: 1.5vw; background: #e8e8ed; color: var(--ink); display: flex; align-items: center; justify-content: center; margin: 1vh auto auto; }
+  .bento.privacy .tile-icon { width: 5.8vw; height: 5.8vw; border-radius: 1.5vw; background: #e8e8ed; color: var(--ink); display: flex; align-items: center; justify-content: center; margin: 1vh auto 0; flex-shrink: 0; }
   .bento.privacy .tile-icon svg { width: 3.1vw; height: 3.1vw; }
-  .bento.privacy .tile h3 { margin-top: 4.5vh; margin-bottom: 1vh; font-size: 1.55vw; }
-  .bento.privacy .tile p { font-size: 1.12vw; line-height: 1.55; }
+  .bento.privacy .tile h3 { margin-top: 4.5vh; margin-bottom: 1vh; font-size: 1.55vw; line-height: 1.35; }
+  .bento.privacy .tile p { font-size: 1.12vw; line-height: 1.55; flex: 1; }
   .loose .col { max-width: 46vw; }
   .loose .eyebrow { margin-bottom: 2.2vh; }
   .loose h2 { margin-bottom: 4.5vh; }
@@ -89,7 +97,9 @@
   .chip { font-size: 1.02vw; font-weight: 600; padding: .9vh 1.1vw; border-radius: 99px; background: #e8e8ed; color: var(--ink); }
   .dark .chip { background: #1d1d1f; color: #f5f5f7; border: 1px solid #333336; }
 
-  .btns { display: flex; gap: .7vw; flex-wrap: wrap; margin-top: 3vh; }
+  .btns { display: flex; gap: .7vw; flex-wrap: wrap; align-items: center; margin-top: 3vh; }
+  .btns .btn-sep { width: 1px; height: 2.2vh; background: var(--line); margin: 0 .35vw; }
+  .dark .btns .btn-sep { background: rgba(255,255,255,.22); }
   .btn { pointer-events: auto; cursor: pointer; border: none; background: #e8e8ed; border-radius: 99px; padding: 1.2vh 1.5vw; font: 600 1.1vw var(--font); color: var(--ink); transition: all .25s; }
   .btn:hover { background: #d9d9de; }
   .btn.on { background: var(--link); color: #fff; }
@@ -117,12 +127,11 @@
   .legend { display: flex; gap: 1.8vw; font-size: 1vw; color: var(--quiet); }
   .legend i { display: inline-block; width: .8vw; height: .8vw; border-radius: 50%; margin-right: .4vw; vertical-align: middle; }
 
-  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 1.2vw; margin-top: 4.5vh; }
-  .flow .tile { text-align: center; padding: 3.6vh 1.4vw; min-height: 15vh; display: flex; align-items: center; justify-content: center; }
-  .flow .tile h3 { margin-bottom: 0; }
-  .flow .arr { font-size: 2.4vw; color: #bf5af2; font-weight: 300; }
-  .sync { margin-top: 3vh; border-radius: 1.4vw; padding: 3.2vh 2vw; background: linear-gradient(135deg, #eef2ff, #f6efff); display: flex; gap: 1.4vw; align-items: center; }
-  .sync span { font-size: 1.15vw; font-weight: 600; white-space: nowrap; }
+  .sync { margin-top: 2.6vh; border-radius: 1.4vw; padding: 2.4vh 2vw 3vh; background: linear-gradient(135deg, #eef2ff, #f6efff); display: flex; flex-direction: column; gap: 1.8vh; }
+  .sync.first { margin-top: 4.5vh; }
+  .sync-label { font-size: .95vw; font-weight: 600; color: #6d3df5; letter-spacing: .02em; }
+  .sync-track { display: flex; gap: 1.4vw; align-items: center; }
+  .sync-track span { font-size: 1.15vw; font-weight: 600; white-space: nowrap; }
   .sync .dots { flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #7a5cff 0 6px, transparent 6px 12px); animation: dash 1s linear infinite; }
   @keyframes dash { to { background-position: 24px 0; } }
 
@@ -148,6 +157,39 @@
   .slide.active.passthrough { pointer-events: none; }
   .slide.active.passthrough .col { pointer-events: auto; }
   .hint { display: inline-block; margin-top: 2.4vh; font-size: 1.05vw; color: var(--link); font-weight: 600; }
+
+  body.free #stage { cursor: grab; }
+  body.free #stage:active { cursor: grabbing; }
+  .slide.showcase { align-items: center; text-align: center; justify-content: space-between; padding: 5vh 6.5vw 4.8vh; }
+  .showcase-top h2 { font-size: 2.8vw; margin-bottom: 0; }
+  .showcase-top .eyebrow { margin-bottom: .8vh; font-size: 1.1vw; }
+  .showcase-bottom { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; }
+  .showcase-bottom .btns { margin-top: 0; justify-content: center; align-items: center; }
+  .showcase-bottom .btn-sep { width: 1px; height: 2.2vh; background: var(--line); margin: 0 .35vw; }
+  .tag { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .4s; display: flex; flex-direction: column; align-items: center; gap: .2vh; padding: 1vh 1vw 1.1vh; border-radius: .9vw; background: rgba(255,255,255,.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 6px 24px rgba(0,0,0,.08), inset 0 0 0 1px rgba(0,0,0,.05); white-space: nowrap; margin-top: -1.2vh; }
+  .tag b { font-size: 1.02vw; font-weight: 650; }
+  .tag span { font-size: .82vw; color: var(--quiet); }
+  .tag::after { content: ""; position: absolute; left: 50%; bottom: -1.2vh; width: 1px; height: 1.2vh; background: rgba(0,0,0,.25); }
+  .tag.below { margin-top: 1.2vh; }
+  .tag.below::after { bottom: auto; top: -1.2vh; }
+  .dark .tag { background: rgba(28,28,30,.82); color: #f5f5f7; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12); }
+  .dark .tag span { color: #a1a1a6; }
+  .dark .tag::after { background: rgba(255,255,255,.35); }
+  .showcase-hint { font-size: .95vw; color: var(--quiet); letter-spacing: .02em; }
+  .dark .showcase-hint { color: #a1a1a6; }
+  .pomo-hud { position: fixed; left: 50%; top: 16.8vh; transform: translate(-50%, -10px) scale(.96); opacity: 0; pointer-events: none; z-index: 6; display: flex; align-items: center; gap: .95vw; padding: 1.05vh 1.6vw 1.05vh 1.15vw; border-radius: 99px; background: rgba(24,24,28,.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 12px 32px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.14); color: #f5f5f7; transition: opacity .35s, transform .4s cubic-bezier(.22,1,.36,1), box-shadow .5s, background .5s; }
+  .pomo-hud.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .pomo-hud.done { background: rgba(42,28,16,.88); box-shadow: 0 14px 38px rgba(255,159,67,.28), inset 0 0 0 1.5px rgba(255,179,107,.55); }
+  .pomo-ring { width: 2.35vw; height: 2.35vw; transform: rotate(-90deg); flex-shrink: 0; }
+  .pomo-ring circle { fill: none; stroke-width: 3; }
+  .pomo-track { stroke: rgba(255,255,255,.16); }
+  .pomo-prog { stroke: #2997ff; stroke-linecap: round; stroke-dasharray: 94.25; stroke-dashoffset: 0; transition: stroke .4s; }
+  .pomo-hud.done .pomo-prog { stroke: #ffb36b; }
+  .pomo-text { display: flex; align-items: baseline; gap: .75vw; white-space: nowrap; }
+  .pomo-label { font-size: .95vw; font-weight: 600; color: #a1a1a6; }
+  .pomo-hud.done .pomo-label { color: #ffd099; }
+  .pomo-time { font-size: 1.65vw; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: #f5f5f7; }
+  .pomo-hud.done .pomo-time { font-size: 1.45vw; color: #ffb36b; letter-spacing: .02em; }
 </style>
 </head>
 <body data-env="light">
@@ -220,14 +262,14 @@
   <div class="wide">
     <h2 class="in">硬體設備清單</h2>
     <table class="spec in">
-      <tr><th>元件</th><th>型號（建議）</th><th>層級</th><th style="text-align:right">概估價格（NT$）</th></tr>
-      <tr><td><b>主控</b></td><td>Raspberry Pi 5（8GB）</td><td>運算</td><td class="p">2,800</td></tr>
-      <tr><td><b>AI 加速</b></td><td>Raspberry Pi AI HAT+（Hailo‑8L）</td><td>運算</td><td class="p">2,500</td></tr>
-      <tr><td><b>鏡頭</b></td><td>Camera Module 3 Wide</td><td>感知</td><td class="p">1,200</td></tr>
-      <tr><td><b>主燈</b></td><td>高演色 LED（CRI &gt; 95）＋ PWM 調光</td><td>致動</td><td class="p">300</td></tr>
-      <tr><td><b>表情燈</b></td><td>WS2812 RGB 燈環</td><td>致動</td><td class="p">150</td></tr>
-      <tr><td><b>喇叭／麥克風</b></td><td>I2S 麥克風＋小喇叭</td><td>感知／致動</td><td class="p">400</td></tr>
-      <tr><td><b>電源</b></td><td>12V 5A 變壓器＋降壓模組</td><td>電源</td><td class="p">500</td></tr>
+      <tr><th>元件</th><th>型號（建議）</th><th style="text-align:right">概估價格（NT$）</th></tr>
+      <tr><td><b>主控</b></td><td>Raspberry Pi 5（8GB）</td><td class="p">2,800</td></tr>
+      <tr><td><b>AI 加速</b></td><td>Raspberry Pi AI HAT+（Hailo‑8L）</td><td class="p">2,500</td></tr>
+      <tr><td><b>鏡頭</b></td><td>Camera Module 3 Wide</td><td class="p">1,200</td></tr>
+      <tr><td><b>主燈</b></td><td>高演色 LED（CRI &gt; 95）＋ PWM 調光</td><td class="p">300</td></tr>
+      <tr><td><b>表情燈</b></td><td>WS2812 RGB 燈環</td><td class="p">150</td></tr>
+      <tr><td><b>喇叭／麥克風</b></td><td>I2S 麥克風＋小喇叭</td><td class="p">400</td></tr>
+      <tr><td><b>電源</b></td><td>12V 5A 變壓器＋降壓模組</td><td class="p">500</td></tr>
     </table>
   </div>
 </section>
@@ -245,18 +287,37 @@
     </table>
     <div class="stack in"><div style="width:50.1%;background:#ffb36b"></div><div style="width:21.3%;background:#ff7a59"></div><div style="width:28.6%;background:#48484a"></div></div>
     <div class="legend in"><span><i style="background:#ffb36b"></i>主控 50.1%</span><span><i style="background:#ff7a59"></i>關節馬達 21.3%</span><span><i style="background:#48484a"></i>其餘 28.6%</span></div>
+  </div>
+</section>
+
+<!-- 7_1 關節馬達演示 -->
+<section class="slide passthrough showcase" data-id="7_1" data-env="light" data-shot="joints" data-lamp="pose:hero light:0.8 eyes:1">
+  <div class="showcase-top">
+    <h2 class="in">Lumo與Raspberry Pi</h2>
+  </div>
+  <div class="tag below" data-anchor="pi" data-below="1"><b>Raspberry Pi</b><span>主控 · 影像辨識 · MQTT</span></div>
+  <div class="tag" data-anchor="cable"><b>單線整合</b><span>12V 電源 · UART 舵機匯流排 · I2C 感測</span></div>
+  <div class="showcase-bottom">
     <div class="btns in">
-      <button class="btn" data-act="joint:base_yaw">底座旋轉</button><button class="btn" data-act="joint:shoulder">肩</button><button class="btn" data-act="joint:elbow">肘</button><button class="btn" data-act="joint:head_tilt">燈頭俯仰</button><button class="btn" data-act="joint:head_pan">燈頭左右</button>
+      <button class="btn" data-act="sweep">全軸巡檢</button>
+      <span class="btn-sep" aria-hidden="true"></span>
+      <button class="btn" data-act="joint:base_yaw">底座旋轉</button>
+      <button class="btn" data-act="joint:shoulder">肩</button>
+      <button class="btn" data-act="joint:elbow">肘</button>
+      <button class="btn" data-act="joint:head_tilt">燈頭俯仰</button>
+      <button class="btn" data-act="joint:head_pan">燈頭左右</button>
+      <span class="btn-sep" aria-hidden="true"></span>
+      <button class="btn" data-orbit="toggle">360° 自動旋轉</button>
+      <button class="btn" data-orbit="reset">重設視角</button>
     </div>
-    <p class="quiet small in" style="margin-top:1.4vh">不含外殼與 3D 列印件。</p>
+    <p class="showcase-hint in">拖曳畫面可 360° 環景檢視・滾輪縮放</p>
   </div>
 </section>
 
 <!-- 8 通訊設計 -->
 <section class="slide" data-env="light" data-three="off">
   <div class="wide">
-    <div class="eyebrow in">通訊設計</div>
-    <h2 class="in">Wi‑Fi 與 BLE，<span class="cool">各司其職。</span></h2>
+    <h2 class="in">通訊設計</h2>
     <div class="bento g3 tall in">
       <div class="tile hl"><span class="k">Wi‑Fi · MQTT over TLS（QoS 1）</span><h3>雲端 Broker、手機 App</h3></div>
       <div class="tile"><span class="k">Wi‑Fi · WebSocket / HTTP REST</span><h3>手機 App（區網）</h3></div>
@@ -270,8 +331,7 @@
 <!-- 9 MQTT 主題規劃 -->
 <section class="slide" data-env="room" data-shot="mqtt" data-lamp="pose:work light:1 eyes:1">
   <div class="col" style="max-width:46vw">
-    <div class="eyebrow in">MQTT 主題規劃</div>
-    <h2 class="in">一盞燈，<br>五個 Topic。</h2>
+    <h2 class="in">MQTT 接口</h2>
     <div class="in">
       <div class="topic"><code>lumo/{id}/presence</code><span>在座狀態：present / away / returning</span></div>
       <div class="topic"><code>lumo/{id}/light</code><span>亮度、色溫、照射目標座標</span></div>
@@ -281,19 +341,25 @@
     </div>
     <p class="quiet small in" style="margin-top:2vh">{id} 是裝置識別碼，讓多盞檯燈的訊息互不干擾。</p>
   </div>
+  <div class="tag" data-anchor="pi"><b>Raspberry Pi</b><span>一條線連接檯燈</span></div>
+  <div class="tag" data-anchor="nas"><b>Home Lab NAS</b><span>Home Assistant · Mosquitto Broker</span></div>
 </section>
 
 <!-- 10 資料流與指令反應 -->
 <section class="slide" data-env="room" data-shot="flow" data-lamp="pose:work light:0.9 eyes:1">
   <div class="col" style="max-width:50vw">
     <h2 class="in">在本機決策，<br>在網路上同步。</h2>
-    <div class="flow in">
-      <div class="tile"><h3>感測器</h3></div><div class="arr">›</div>
-      <div class="tile"><h3>樹莓派</h3></div><div class="arr">›</div>
-      <div class="tile"><h3>馬達與燈光</h3></div>
+    <div class="sync first in">
+      <div class="sync-label">本機決策</div>
+      <div class="sync-track"><span>感測器</span><div class="dots"></div><span>樹莓派</span><div class="dots"></div><span>馬達與燈光</span></div>
     </div>
-    <div class="sync in"><span>裝置</span><div class="dots"></div><span>雲端 Broker</span><div class="dots"></div><span>App</span><div class="dots"></div><span>家中區域網路</span></div>
+    <div class="sync in">
+      <div class="sync-label">對外接口</div>
+      <div class="sync-track"><span>裝置</span><div class="dots"></div><span>Mosquitto（NAS）</span><div class="dots"></div><span>Home Assistant</span><div class="dots"></div><span>App</span></div>
+    </div>
   </div>
+  <div class="tag" data-anchor="pi"><b>Raspberry Pi</b><span>一條線連接檯燈</span></div>
+  <div class="tag" data-anchor="nas"><b>Home Lab NAS</b><span>Home Assistant · Mosquitto Broker</span></div>
 </section>
 
 <!-- 11 互動模式 -->
@@ -308,63 +374,74 @@
 </section>
 
 <!-- 12 助手功能：照明與追光 -->
-<section class="slide" data-env="room" data-shot="assist" data-lamp="act:focus">
-  <div class="col">
-    <div class="eyebrow in">助手功能｜照明與追光</div>
-    <h2 class="in">你寫到哪，<br><span class="cool">光就到哪。</span></h2>
-    <div class="bento in" style="grid-template-columns:1fr">
-      <div class="tile"><span class="k">雷達偵測有人坐下超過 2 秒</span><h3>自動開燈</h3><p>燈頭先「抬頭看你」，再漸亮到 500 lux。</p></div>
-      <div class="tile"><span class="k">雷達與鏡頭都偵測不到人超過 60 秒</span><h3>自動關燈</h3><p>先調暗到 20%，再過 60 秒關燈並收回休息姿勢。</p></div>
-      <div class="tile"><span class="k">鏡頭追蹤筆尖與手部座標</span><h3>書寫追光</h3><p>燈頭平滑跟隨，光斑中心維持在手前方 5 cm，避開手的陰影。</p></div>
+<section class="slide showcase" data-assist="1" data-env="room" data-shot="assist" data-lamp="act:focus">
+  <div class="showcase-top">
+    <h2 class="in">基礎情境</h2>
+  </div>
+  <div class="showcase-bottom">
+    <div class="btns in">
+      <button class="btn" data-act="auto_on">自動開燈</button>
+      <button class="btn" data-act="auto_off">自動關燈</button>
+      <button class="btn" data-act="follow">書寫追光</button>
+      <span class="btn-sep" aria-hidden="true"></span>
+      <button class="btn" data-act="assist_reset">重設視角</button>
     </div>
-    <div class="btns in"><button class="btn" data-act="follow">示範：光跟著滑鼠走</button><button class="btn" data-act="focus">重播</button></div>
   </div>
 </section>
 
 <!-- 13 助手功能：配光與提醒 -->
-<section class="slide" data-env="room" data-shot="scenes" data-lamp="act:modes">
-  <div class="col">
-    <div class="eyebrow in">助手功能｜配光與提醒</div>
-    <h2 class="in">看懂桌面，<br>換一種光。</h2>
-    <div class="bento g2 in">
-      <div class="tile"><h3>書本</h3><p>暖白、高照度。</p></div>
-      <div class="tile"><h3>筆電</h3><p>降低亮度、斜照，避免螢幕反光。</p></div>
-      <div class="tile"><h3>手工</h3><p>最高亮度、聚光。</p></div>
-      <div class="tile"><h3>環境補光</h3><p>BH1750 偵測天色變暗就自動補光。</p></div>
-      <div class="tile span2"><h3>番茄鐘提醒</h3><p>連續專注 50 分鐘，燈光慢慢呼吸，提醒你休息。</p></div>
+<section class="slide passthrough showcase" data-scenes="1" data-env="room" data-shot="scenes" data-lamp="act:modes">
+  <div class="showcase-top">
+    <h2 class="in">進階情境</h2>
+  </div>
+  <div id="pomoHud" class="pomo-hud" aria-live="polite">
+    <svg class="pomo-ring" viewBox="0 0 36 36" aria-hidden="true">
+      <circle class="pomo-track" cx="18" cy="18" r="15"/>
+      <circle class="pomo-prog" cx="18" cy="18" r="15"/>
+    </svg>
+    <div class="pomo-text">
+      <span class="pomo-label">專注倒數</span>
+      <b class="pomo-time">00:05</b>
     </div>
+  </div>
+  <div class="tag" data-anchor="mood"><b></b><span></span></div>
+  <div class="showcase-bottom">
+    <div class="btns in">
+      <button class="btn" data-act="scene_book">書本</button>
+      <button class="btn" data-act="scene_laptop">筆電</button>
+      <button class="btn" data-act="scene_craft">手工</button>
+      <button class="btn" data-act="scene_ambient">環境補光</button>
+      <button class="btn" data-act="scene_pomodoro">番茄鐘提醒</button>
+      <span class="btn-sep" aria-hidden="true"></span>
+      <button class="btn" data-orbit="toggle">360° 自動旋轉</button>
+      <button class="btn" data-act="scene_reset">重設視角</button>
+    </div>
+    <p class="showcase-hint in">拖曳畫面可 360° 環景檢視・滾輪縮放</p>
   </div>
 </section>
 
-<!-- 14 寵物個性：撒嬌與頑皮 -->
-<section class="slide" data-env="light" data-shot="pet1" data-lamp="act:nuzzle">
-  <div class="col">
-    <div class="eyebrow in">寵物個性</div>
-    <h1 class="in"><span class="warm">撒嬌</span>與<span class="warm">頑皮</span>。</h1>
-    <div class="bento in" style="grid-template-columns:1fr;margin-top:3vh">
-      <div class="tile"><span class="k">使用者離座後回來</span><h3>撒嬌</h3><p>燈頭伸長靠近、左右輕蹭，像在討摸。暖橘色眨眼，配上「嗯～」。</p></div>
-      <div class="tile"><span class="k">停筆發呆超過 3 分鐘</span><h3>頑皮</h3><p>光斑在桌上畫圈、追著手跑，被擋到就躲開。彩色閃爍、輕快音效。</p></div>
+<!-- 14 寵物個性互動演示 -->
+<section class="slide passthrough showcase" data-pet="1" data-env="light" data-shot="pet_showcase" data-lamp="pose:hero light:0.8 eyes:1">
+  <div class="showcase-top">
+    <h2 class="in">Lumo具備的個性</h2>
+  </div>
+  <div class="tag" data-anchor="mood"><b></b><span></span></div>
+  <div class="showcase-bottom">
+    <div class="btns in">
+      <button class="btn" data-act="nuzzle">撒嬌</button>
+      <button class="btn" data-act="playful">頑皮</button>
+      <button class="btn" data-act="tsundere">傲嬌</button>
+      <button class="btn" data-act="mom">媽媽</button>
+      <button class="btn" data-act="helper">得力助手</button>
+      <span class="btn-sep" aria-hidden="true"></span>
+      <button class="btn" data-orbit="toggle">360° 自動旋轉</button>
+      <button class="btn" data-orbit="reset">重設視角</button>
     </div>
-    <div class="btns in"><button class="btn on" data-act="nuzzle">撒嬌</button><button class="btn" data-act="playful">頑皮</button></div>
+    <p class="showcase-hint in">拖曳畫面可 360° 環景檢視・滾輪縮放</p>
   </div>
 </section>
 
-<!-- 15 寵物個性：傲嬌、媽媽與得力助手 -->
-<section class="slide" data-env="light" data-shot="pet2" data-lamp="act:tsundere">
-  <div class="col">
-    <div class="eyebrow in">寵物個性</div>
-    <h1 class="in"><span class="warm">傲嬌</span>、<span class="warm">媽媽</span>，<br>還有<span class="cool">得力助手</span>。</h1>
-    <div class="bento in" style="grid-template-columns:1fr;margin-top:3vh">
-      <div class="tile"><span class="k">連叫兩次才回應／太久沒理它</span><h3>傲嬌</h3><p>先把頭轉開、停一拍，再偷偷轉回來看你。眼睛半瞇，「哼」。</p></div>
-      <div class="tile"><span class="k">23:00 後還在用，或坐姿太近</span><h3>媽媽</h3><p>點頭催促、慢慢調暗，太近時往後拉。柔和米白光，「該睡了」。</p></div>
-      <div class="tile"><span class="k">拿起新物品或開始新任務</span><h3>得力助手</h3><p>立刻把光轉到新物品上，挺直「準備好了」，冷白色亮一下。</p></div>
-    </div>
-    <div class="btns in"><button class="btn on" data-act="tsundere">傲嬌</button><button class="btn" data-act="mom">媽媽</button><button class="btn" data-act="helper">得力助手</button></div>
-    <p class="quiet small in" style="margin-top:1.4vh">App 可依需求調整個性比重，例如考試週關掉頑皮。</p>
-  </div>
-</section>
-
-<!-- 16 技術延伸性與隱私 -->
+<!-- 15 技術延伸性與隱私 -->
 <section class="slide" data-env="light" data-three="off">
   <div class="wide">
     <h2 class="in">隱私保護</h2>
@@ -377,12 +454,12 @@
   </div>
 </section>
 
-<!-- 17 結語 -->
+<!-- 16 結語 -->
 <section class="slide center" data-env="light" data-shot="outro" data-lamp="act:nod">
   <h1 class="in" style="max-width:78vw">精準可靠的照明助手，<br>有溫度的桌面陪伴。</h1>
 </section>
 
-<!-- 18 分工 -->
+<!-- 17 分工 -->
 <section class="slide passthrough" data-env="room" data-shot="team" data-lamp="pose:look_up light:0.8 eyes:1">
   <div class="col" style="max-width:38vw">
     <h2 class="in">報告結束</h2>
@@ -405,6 +482,7 @@
 
 <script src="assets/lumo_glb.js"></script>
 <script src="assets/lumo_set.js"></script>
+<script src="assets/rpi_glb.js"></script>
 <script src="assets/deck.js"></script>
 </body>
 </html>

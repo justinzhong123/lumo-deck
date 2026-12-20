@@ -73,7 +73,7 @@ export function buildLink(scene) {
   const state = { on: 0 };
   function update(a, b, t) {
     curve.v0.copy(a); curve.v2.copy(b);
-    curve.v1.copy(a).add(b).multiplyScalar(0.5); curve.v1.y += 0.22;
+    curve.v1.copy(a).add(b).multiplyScalar(0.5); curve.v1.y = Math.max(a.y, b.y) + Math.min(0.3, a.distanceTo(b) * 0.4);
     const pts = curve.getPoints(47); lineGeo.setFromPoints(pts);
     dots.forEach((d, i) => {
       const u = ((t * 0.32 + i / N) % 1);
