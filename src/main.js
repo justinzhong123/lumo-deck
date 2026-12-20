@@ -31,7 +31,7 @@ renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-const BG = new THREE.Color("#f5f5f7");
+const BG = new THREE.Color("#ffffff");
 const scene = new THREE.Scene();
 scene.background = BG.clone();
 scene.fog = new THREE.Fog(BG.clone(), 4.5, 11);
@@ -76,7 +76,7 @@ scene.add(rimL);
 const desk = buildDesk(scene);
 let roomSet = null;
 // studio floor for keynote-style product shots
-const studioMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.38, metalness: 0.0 });
+const studioMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.0 });
 const studio = new THREE.Mesh(new THREE.CircleGeometry(12, 96), studioMat);
 studio.rotation.x = -Math.PI / 2; studio.position.y = -0.0005; studio.receiveShadow = true;
 scene.add(studio);
@@ -374,7 +374,7 @@ const SHOTS = {
   concept:  { from: { t: LAMP_MID, az: 85, el: 6, d: 1.9 }, t: LAMP_MID, az: 38, el: 6, d: 1.75, sx: 0.72, sy: 0.5, dur: 3.0 },
   lens:     { t: "head", az: 8, el: 6, d: 1.5, sx: 0.74, sy: 0.42, drift: 5, dur: 2.4 },
   cost:     { t: [LAMP_POS.x, 0.25, LAMP_POS.z], az: 62, el: -2, d: 1.45, sx: 0.76, sy: 0.5, drift: 7, dur: 2.2 },
-  modes:    { t: LAMP_MID, az: 0, el: 6, d: 2.5, sx: 0.5, sy: 0.7, dur: 2.4 },
+  modes:    { t: LAMP_MID, az: 0, el: 6, d: 2.2, sx: 0.72, sy: 0.5, dur: 2.4 },
   pet1:     { t: LAMP_MID, az: 25, el: 4, d: 2.0, sx: 0.7, sy: 0.5, dur: 2.4 },
   pet2:     { t: LAMP_MID, az: -28, el: 5, d: 1.7, sx: 0.72, sy: 0.5, dur: 2.4 },
   outro:    { from: { t: LAMP_MID, az: 82, el: 6, d: 1.8 }, t: LAMP_MID, az: 70, el: 6, d: 3.7, sx: 0.5, sy: 0.72, dur: 4.0 },
@@ -427,18 +427,19 @@ function setFree(on) {
 
 // ---------- environments: dark studio / light studio / study room ----------
 const ENVS = {
-  dark:  { bg: "#000000", floor: "#0d0d0f", hemi: 0.55, key: 2.4, rim: 3.2, fogN: 3.5, fogF: 9 },
-  light: { bg: "#f5f5f7", floor: "#ececef", hemi: 1.5, key: 1.7, rim: 0.8, fogN: 3.5, fogF: 9 },
-  room:  { bg: "#f5f5f7", floor: "#ececef", hemi: 1.6, key: 1.8, rim: 0.8, fogN: 4.5, fogF: 11 },
+  dark:  { bg: "#ffffff", floor: "#ffffff", hemi: 1.5, key: 1.7, rim: 0.8, fogN: 3.5, fogF: 9 },
+  light: { bg: "#ffffff", floor: "#ffffff", hemi: 1.5, key: 1.7, rim: 0.8, fogN: 3.5, fogF: 9 },
+  room:  { bg: "#ffffff", floor: "#ffffff", hemi: 1.6, key: 1.8, rim: 0.8, fogN: 4.5, fogF: 11 },
 };
-let envName = "dark";
+let envName = "light";
 function applyEnv(name, instant) {
   const e = ENVS[name] || ENVS.dark;
   const swap = () => {
     envName = name;
     if (roomSet) roomSet.visible = name === "room";
     desk.group.visible = name === "room";
-    studio.visible = name !== "room";
+    studio.visible = true;
+    studio.position.y = name === "room" ? -0.745 : -0.0005;
     studioMat.color.set(e.floor);
     scene.background.set(e.bg); scene.fog.color.set(e.bg); scene.fog.near = e.fogN; scene.fog.far = e.fogF;
     hemi.intensity = e.hemi; key.intensity = e.key; rimL.intensity = e.rim;

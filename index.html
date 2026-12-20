@@ -7,19 +7,19 @@
 <style>
   :root {
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro TC", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-    --ink: #1d1d1f; --quiet: #6e6e73; --line: #d2d2d7; --tile: #ffffff;
+    --ink: #1d1d1f; --quiet: #6e6e73; --line: #d2d2d7; --tile: #f5f5f7;
     --blue: #2856c8; --link: #0071e3;
-    --warm: linear-gradient(92deg, #ffe1a8 0%, #ffb36b 45%, #ff7a59 100%);
+    --warm: linear-gradient(92deg, #e8890c 0%, #f55a2a 50%, #e0315a 100%);
     --cool: linear-gradient(92deg, #2f6bff 0%, #7a5cff 55%, #c34dff 100%);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: .01em; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #ffffff; color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; letter-spacing: .01em; }
   body { transition: background-color .8s; }
-  body[data-env="light"], body[data-env="room"] { background: #f5f5f7; }
+  body[data-env="light"], body[data-env="room"] { background: #ffffff; }
   #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
   #veil { position: fixed; inset: 0; pointer-events: none; transition: background .8s, opacity .8s; }
-  body[data-env="room"] #veil { background: linear-gradient(90deg, rgba(245,245,247,.95) 0%, rgba(245,245,247,.85) 33%, rgba(245,245,247,0) 58%); }
-  body[data-env="dark"] #veil { background: linear-gradient(90deg, rgba(0,0,0,.7) 0%, rgba(0,0,0,.35) 35%, rgba(0,0,0,0) 58%); }
+  body[data-env="room"] #veil { background: linear-gradient(90deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.85) 33%, rgba(255,255,255,0) 58%); }
+  body[data-env="dark"] #veil { background: transparent; }
   body[data-env="light"] #veil { background: transparent; }
   body.free #veil { opacity: .3; }
 
@@ -61,6 +61,14 @@
   .tile.hl { background: linear-gradient(135deg, #eef2ff, #f6efff); }
   .g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
   .span2 { grid-column: span 2; }
+  .bento.tall .tile { min-height: 20vh; padding: 3.6vh 2vw; display: flex; flex-direction: column; justify-content: center; }
+  .bento.tall .tile h3 { margin-bottom: 0; }
+  .bento.privacy { gap: 1.3vw; margin-top: 3.5vh; }
+  .bento.privacy .tile { min-height: 36vh; padding: 4.5vh 2vw 3.4vh; display: flex; flex-direction: column; }
+  .bento.privacy .tile-icon { width: 5.8vw; height: 5.8vw; border-radius: 1.5vw; background: #e8e8ed; color: var(--ink); display: flex; align-items: center; justify-content: center; margin: 1vh auto auto; }
+  .bento.privacy .tile-icon svg { width: 3.1vw; height: 3.1vw; }
+  .bento.privacy .tile h3 { margin-top: 4.5vh; margin-bottom: 1vh; font-size: 1.55vw; }
+  .bento.privacy .tile p { font-size: 1.12vw; line-height: 1.55; }
   .loose .col { max-width: 46vw; }
   .loose .eyebrow { margin-bottom: 2.2vh; }
   .loose h2 { margin-bottom: 4.5vh; }
@@ -92,27 +100,29 @@
   .cta:hover { background: #0077ed; }
   .ghost { color: #2997ff; font-weight: 600; font-size: 1.2vw; margin-left: 1.6vw; }
 
-  .layers { display: grid; gap: 1vw; }
-  .layer { display: grid; grid-template-columns: 11vw 1fr; gap: 1vw; align-items: stretch; }
-  .layer .lname { border-radius: 1.4vw; padding: 2vh 1.2vw; display: flex; flex-direction: column; justify-content: center; background: #fff; }
+  .layers { display: grid; gap: 1.3vw; }
+  .layer { display: grid; grid-template-columns: 11vw 1fr; gap: 1vw; align-items: stretch; min-height: 16vh; }
+  .layer .lname { border-radius: 1.4vw; padding: 3vh 1.4vw; display: flex; flex-direction: column; justify-content: center; background: var(--tile); }
   .layer .lname b { font-size: 1.7vw; letter-spacing: -.01em; }
   .layer .lname span { font-size: .95vw; color: var(--quiet); }
   .layer.net .lname { background: var(--cool); color: #fff; }
   .layer.net .lname span { color: rgba(255,255,255,.85); }
   .layer .items { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1vw; }
-  .layer .items .tile { padding: 2vh 1.2vw; border-radius: 1.4vw; }
+  .layer .items .tile { padding: 3vh 1.4vw; border-radius: 1.4vw; display: flex; align-items: center; }
+  .layer .items .tile h3 { margin-bottom: 0; }
   .layer.net .items .tile { box-shadow: inset 0 0 0 2px rgba(122,92,255,.25); }
 
   .stack { display: flex; height: 1.6vh; border-radius: 99px; overflow: hidden; margin: 2.4vh 0 1.2vh; }
   .stack div { height: 100%; }
-  .legend { display: flex; gap: 1.8vw; font-size: 1vw; color: #a1a1a6; }
+  .legend { display: flex; gap: 1.8vw; font-size: 1vw; color: var(--quiet); }
   .legend i { display: inline-block; width: .8vw; height: .8vw; border-radius: 50%; margin-right: .4vw; vertical-align: middle; }
 
-  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: .8vw; margin-top: 1vh; }
-  .flow .tile { text-align: center; padding: 2.4vh 1vw; }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 1.2vw; margin-top: 4.5vh; }
+  .flow .tile { text-align: center; padding: 3.6vh 1.4vw; min-height: 15vh; display: flex; align-items: center; justify-content: center; }
+  .flow .tile h3 { margin-bottom: 0; }
   .flow .arr { font-size: 2.4vw; color: #bf5af2; font-weight: 300; }
-  .sync { margin-top: 1.4vh; border-radius: 1.4vw; padding: 1.8vh 1.4vw; background: linear-gradient(135deg, #eef2ff, #f6efff); display: flex; gap: 1vw; align-items: center; }
-  .sync span { font-size: 1.05vw; font-weight: 600; white-space: nowrap; }
+  .sync { margin-top: 3vh; border-radius: 1.4vw; padding: 3.2vh 2vw; background: linear-gradient(135deg, #eef2ff, #f6efff); display: flex; gap: 1.4vw; align-items: center; }
+  .sync span { font-size: 1.15vw; font-weight: 600; white-space: nowrap; }
   .sync .dots { flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #7a5cff 0 6px, transparent 6px 12px); animation: dash 1s linear infinite; }
   @keyframes dash { to { background-position: 24px 0; } }
 
@@ -140,22 +150,21 @@
   .hint { display: inline-block; margin-top: 2.4vh; font-size: 1.05vw; color: var(--link); font-weight: 600; }
 </style>
 </head>
-<body data-env="dark">
+<body data-env="light">
 <canvas id="stage"></canvas>
 <div id="veil"></div>
 <div id="bar"></div>
 <div class="loading">Lumo 載入中…</div>
 
 <!-- 1 封面 -->
-<section class="slide dark center" data-env="dark" data-shot="hero" data-lamp="act:wake">
-  <div class="eyebrow in" style="color:#f5f5f7">智聯網系統設計與應用實務｜期末專題</div>
-  <div class="hero-title in warm">Lumo</div>
+<section class="slide center" data-env="light" data-shot="hero" data-lamp="act:wake">
+  <div class="eyebrow in" style="color:var(--ink)">智聯網系統設計與應用實務｜期末專題</div>
+  <div class="hero-title in">Lumo</div>
 </section>
 
 <!-- 2 創作動機與痛點 -->
 <section class="slide loose" data-env="room" data-shot="pain" data-lamp="pose:work light:0 eyes:0">
   <div class="col">
-    <div class="eyebrow in">創作動機與痛點</div>
     <h2 class="in">具備副手能力的檯燈</h2>
     <div class="bento in">
       <div class="tile"><h3>自動化的燈光</h3><p>自動偵測使用者是否還在座位上，入座自動亮燈，離座關燈</p></div>
@@ -166,10 +175,9 @@
 </section>
 
 <!-- 3 產品概念 -->
-<section class="slide dark" data-env="dark" data-shot="concept" data-lamp="pose:hero light:1 eyes:1 warmth:0.7">
+<section class="slide" data-env="light" data-shot="concept" data-lamp="pose:hero light:1 eyes:1 warmth:0.7">
   <div class="col">
-    <div class="eyebrow in">產品概念</div>
-    <h1 class="in">從被動照明，<br><span class="warm">到主動陪伴。</span></h1>
+    <h1 class="in">賦予靈魂的檯燈</h1>
     <div class="bento g2 in" style="margin-top:4vh">
       <div class="tile"><span class="k">關節馬達</span><div class="big warm">5<span class="unit">軸</span></div><p style="margin-top:1.2vh">透過五軸關節馬達，檯燈可賦予活動能力。</p></div>
       <div class="tile"><span class="k">手部與人臉偵測</span><div class="big warm">30<span class="unit">fps</span></div><p style="margin-top:1.2vh">於檯燈裝設鏡頭以及連線 Raspberry Pi，賦予檯燈大腦</p></div>
@@ -178,12 +186,10 @@
 </section>
 
 <!-- 4 設計語言與核心特色 -->
-<section class="slide dark" data-env="dark" data-shot="lens" data-lamp="pose:hero light:0.6 eyes:1">
+<section class="slide" data-env="light" data-shot="lens" data-lamp="pose:hero light:0.6 eyes:1">
   <div class="col">
-    <div class="eyebrow in">設計語言與核心特色</div>
     <h1 class="in">本地處理的<br><span class="warm">圖像處理</span></h1>
-    <p class="lede in" style="margin-top:2.4vh">影像僅在Local端處理，僅設備狀態與互聯網連線。</p>
-    <p class="lede in" style="margin-top:3vh;font-size:1.3vw"><b>該設備結合使用視覺辨識，不論追蹤的物件是否有明顯移動都不容易誤判。</b></p>
+    <p class="lede in" style="margin-top:2.4vh">影像僅在Local端處理，僅設備狀態與互聯網連線。該設備結合使用視覺辨識，不論追蹤的物件是否有明顯移動都不容易誤判。</p>
   </div>
 </section>
 
@@ -192,19 +198,19 @@
   <div class="wide">
     <h2 class="in">技術架構</h2>
     <div class="layers">
-      <div class="layer in"><div class="lname"><b>應用層</b><span>操作與連動</span></div><div class="items">
-        <div class="tile"><h3>手機 App</h3><p>遠端控制、個性設定</p></div>
-        <div class="tile"><h3>EMQX 雲端 Broker</h3><p>MQTT 訊息代理</p></div>
-        <div class="tile"><h3>數據儀表板</h3><p>專注與使用統計</p></div>
-        <div class="tile"><h3>智慧家庭</h3><p>家電連動</p></div></div></div>
-      <div class="layer net in"><div class="lname"><b>網路層</b><span>狀態與指令</span></div><div class="items">
-        <div class="tile"><h3>Wi‑Fi · MQTT / TLS</h3><p>狀態、指令、統計</p></div>
-        <div class="tile"><h3>BLE 5.0</h3><p>配網、靠近偵測、斷網控制</p></div>
-        <div class="tile"><h3>Zigbee / Matter</h3><p>智慧家庭延伸</p></div></div></div>
-      <div class="layer in"><div class="lname"><b>感知層</b><span>本機辨識與致動</span></div><div class="items">
-        <div class="tile"><h3>感測</h3><p>Camera Module 3、LD2410、VL53L1X、BH1750</p></div>
-        <div class="tile"><h3>運算</h3><p>Pi 5 + AI HAT+</p></div>
-        <div class="tile"><h3>致動</h3><p>5 顆 STS3215、LED、WS2812、喇叭</p></div></div></div>
+      <div class="layer in"><div class="lname"><b>應用層</b></div><div class="items">
+        <div class="tile"><h3>手機 App</h3></div>
+        <div class="tile"><h3>EMQX 雲端 Broker</h3></div>
+        <div class="tile"><h3>數據儀表板</h3></div>
+        <div class="tile"><h3>智慧家庭</h3></div></div></div>
+      <div class="layer net in"><div class="lname"><b>網路層</b></div><div class="items">
+        <div class="tile"><h3>Wi‑Fi · MQTT / TLS</h3></div>
+        <div class="tile"><h3>BLE 5.0</h3></div>
+        <div class="tile"><h3>Zigbee / Matter</h3></div></div></div>
+      <div class="layer in"><div class="lname"><b>感知層</b></div><div class="items">
+        <div class="tile"><h3>感測</h3></div>
+        <div class="tile"><h3>運算</h3></div>
+        <div class="tile"><h3>致動</h3></div></div></div>
     </div>
   </div>
 </section>
@@ -214,32 +220,31 @@
   <div class="wide">
     <h2 class="in">硬體設備清單</h2>
     <table class="spec in">
-      <tr><th>元件</th><th>型號（建議）</th><th>層級</th><th>用途</th><th style="text-align:right">概估價格（NT$）</th></tr>
-      <tr><td><b>主控</b></td><td>Raspberry Pi 5（8GB）</td><td>運算</td><td>影像辨識、行為決策、MQTT 客戶端</td><td class="p">2,800</td></tr>
-      <tr><td><b>AI 加速</b></td><td>Raspberry Pi AI HAT+（Hailo‑8L）</td><td>運算</td><td>手部與人臉偵測加速到 30 fps</td><td class="p">2,500</td></tr>
-      <tr><td><b>鏡頭</b></td><td>Camera Module 3 Wide</td><td>感知</td><td>偵測人、手、紙張與桌面場景</td><td class="p">1,200</td></tr>
-      <tr><td><b>主燈</b></td><td>高演色 LED（CRI &gt; 95）＋ PWM 調光</td><td>致動</td><td>可調色溫 2700–6500K 照明</td><td class="p">300</td></tr>
-      <tr><td><b>表情燈</b></td><td>WS2812 RGB 燈環</td><td>致動</td><td>燈頭「眼睛」表情與狀態提示</td><td class="p">150</td></tr>
-      <tr><td><b>喇叭／麥克風</b></td><td>I2S 麥克風＋小喇叭</td><td>感知／致動</td><td>叫名喚醒、可愛音效</td><td class="p">400</td></tr>
-      <tr><td><b>電源</b></td><td>12V 5A 變壓器＋降壓模組</td><td>電源</td><td>馬達 12V、Pi 5V</td><td class="p">500</td></tr>
+      <tr><th>元件</th><th>型號（建議）</th><th>層級</th><th style="text-align:right">概估價格（NT$）</th></tr>
+      <tr><td><b>主控</b></td><td>Raspberry Pi 5（8GB）</td><td>運算</td><td class="p">2,800</td></tr>
+      <tr><td><b>AI 加速</b></td><td>Raspberry Pi AI HAT+（Hailo‑8L）</td><td>運算</td><td class="p">2,500</td></tr>
+      <tr><td><b>鏡頭</b></td><td>Camera Module 3 Wide</td><td>感知</td><td class="p">1,200</td></tr>
+      <tr><td><b>主燈</b></td><td>高演色 LED（CRI &gt; 95）＋ PWM 調光</td><td>致動</td><td class="p">300</td></tr>
+      <tr><td><b>表情燈</b></td><td>WS2812 RGB 燈環</td><td>致動</td><td class="p">150</td></tr>
+      <tr><td><b>喇叭／麥克風</b></td><td>I2S 麥克風＋小喇叭</td><td>感知／致動</td><td class="p">400</td></tr>
+      <tr><td><b>電源</b></td><td>12V 5A 變壓器＋降壓模組</td><td>電源</td><td class="p">500</td></tr>
     </table>
   </div>
 </section>
 
 <!-- 7 硬體清單：關節、感測與成本 -->
-<section class="slide dark" data-env="dark" data-shot="cost" data-lamp="pose:hero light:0.7 eyes:1">
+<section class="slide" data-env="light" data-shot="cost" data-lamp="pose:hero light:0.7 eyes:1">
   <div class="col" style="max-width:48vw">
-    <div class="eyebrow in">硬體清單｜關節、感測與成本</div>
-    <h2 class="in">整機約 <span class="warm">NT$<span data-count="10580" data-sep="1">10,580</span></span></h2>
+    <h2 class="in">整機約 NT$<span data-count="10580" data-sep="1">10,580</span></h2>
     <table class="spec in">
-      <tr><th>元件</th><th>型號</th><th>用途</th><th style="text-align:right">NT$</th></tr>
-      <tr><td><b>人體存在感測器</b></td><td>HLK‑LD2410 毫米波雷達</td><td>靜坐也偵測得到</td><td class="p">150</td></tr>
-      <tr><td><b>距離</b></td><td>VL53L1X ToF</td><td>燈頭到桌面距離</td><td class="p">250</td></tr>
-      <tr><td><b>環境光感應器</b></td><td>BH1750</td><td>維持 500 lux</td><td class="p">80</td></tr>
-      <tr><td><b>關節馬達 ×5</b></td><td>Feetech STS3215</td><td>底座、肩、肘、燈頭俯仰與左右</td><td class="p">5 × 450</td></tr>
+      <tr><th>元件</th><th>型號</th><th style="text-align:right">NT$</th></tr>
+      <tr><td><b>人體存在感測器</b></td><td>HLK‑LD2410 毫米波雷達</td><td class="p">150</td></tr>
+      <tr><td><b>距離</b></td><td>VL53L1X ToF</td><td class="p">250</td></tr>
+      <tr><td><b>環境光感應器</b></td><td>BH1750</td><td class="p">80</td></tr>
+      <tr><td><b>關節馬達 ×5</b></td><td>Feetech STS3215</td><td class="p">5 × 450</td></tr>
     </table>
     <div class="stack in"><div style="width:50.1%;background:#ffb36b"></div><div style="width:21.3%;background:#ff7a59"></div><div style="width:28.6%;background:#48484a"></div></div>
-    <div class="legend in"><span><i style="background:#ffb36b"></i>主控＋AI 加速 50.1%</span><span><i style="background:#ff7a59"></i>關節馬達 21.3%</span><span><i style="background:#48484a"></i>其餘 28.6%</span></div>
+    <div class="legend in"><span><i style="background:#ffb36b"></i>主控 50.1%</span><span><i style="background:#ff7a59"></i>關節馬達 21.3%</span><span><i style="background:#48484a"></i>其餘 28.6%</span></div>
     <div class="btns in">
       <button class="btn" data-act="joint:base_yaw">底座旋轉</button><button class="btn" data-act="joint:shoulder">肩</button><button class="btn" data-act="joint:elbow">肘</button><button class="btn" data-act="joint:head_tilt">燈頭俯仰</button><button class="btn" data-act="joint:head_pan">燈頭左右</button>
     </div>
@@ -252,12 +257,12 @@
   <div class="wide">
     <div class="eyebrow in">通訊設計</div>
     <h2 class="in">Wi‑Fi 與 BLE，<span class="cool">各司其職。</span></h2>
-    <div class="bento g3 in">
-      <div class="tile hl"><span class="k">Wi‑Fi · MQTT over TLS（QoS 1）</span><h3>雲端 Broker、手機 App</h3><p>在座狀態、亮度、個性模式、使用時數統計、遠端指令。發布／訂閱省頻寬，斷線可自動重送。</p></div>
-      <div class="tile"><span class="k">Wi‑Fi · WebSocket / HTTP REST</span><h3>手機 App（區網）</h3><p>即時畫面預覽只在本機區網，另負責 OTA 韌體更新。大流量與一次性請求用 HTTP 較直接。</p></div>
-      <div class="tile hl"><span class="k">BLE 5.0 · GATT</span><h3>手機</h3><p>首次配網傳 Wi‑Fi 帳密、RSSI 靠近偵測、斷網時的開關與亮度控制。低功耗，沒有 Wi‑Fi 也能用。</p></div>
-      <div class="tile span2"><span class="k">Zigbee 3.0 / Matter（延伸）</span><h3>智慧插座、窗簾、門感</h3><p>人離座時連動關冷氣，天黑自動開燈，融入既有的智慧家庭生態。</p></div>
-      <div class="tile"><span class="k">有線（裝置內）· UART 半雙工、I2C</span><h3>伺服馬達、感測器</h3><p>一條線串起五顆馬達，可讀回位置與溫度。</p></div>
+    <div class="bento g3 tall in">
+      <div class="tile hl"><span class="k">Wi‑Fi · MQTT over TLS（QoS 1）</span><h3>雲端 Broker、手機 App</h3></div>
+      <div class="tile"><span class="k">Wi‑Fi · WebSocket / HTTP REST</span><h3>手機 App（區網）</h3></div>
+      <div class="tile hl"><span class="k">BLE 5.0 · GATT</span><h3>手機</h3></div>
+      <div class="tile span2"><span class="k">Zigbee 3.0 / Matter（延伸）</span><h3>智慧插座、窗簾、門感</h3></div>
+      <div class="tile"><span class="k">有線（裝置內）· UART 半雙工、I2C</span><h3>伺服馬達、感測器</h3></div>
     </div>
   </div>
 </section>
@@ -281,26 +286,23 @@
 <!-- 10 資料流與指令反應 -->
 <section class="slide" data-env="room" data-shot="flow" data-lamp="pose:work light:0.9 eyes:1">
   <div class="col" style="max-width:50vw">
-    <div class="eyebrow in">資料流與指令反應</div>
     <h2 class="in">在本機決策，<br>在網路上同步。</h2>
     <div class="flow in">
-      <div class="tile"><h3>感測器</h3><p>鏡頭、雷達、ToF、照度</p></div><div class="arr">›</div>
-      <div class="tile"><h3>樹莓派</h3><p>本機辨識與決策</p></div><div class="arr">›</div>
-      <div class="tile"><h3>馬達與燈光</h3><p>轉向、調光、表情</p></div>
+      <div class="tile"><h3>感測器</h3></div><div class="arr">›</div>
+      <div class="tile"><h3>樹莓派</h3></div><div class="arr">›</div>
+      <div class="tile"><h3>馬達與燈光</h3></div>
     </div>
-    <div class="sync in"><span>裝置</span><div class="dots"></div><span>雲端 Broker</span><div class="dots"></div><span>App</span><div class="dots"></div><span>智慧家電</span></div>
-    <p class="quiet small in" style="margin-top:1.6vh">網路層只負責同步狀態與控制指令，不傳影像。</p>
+    <div class="sync in"><span>裝置</span><div class="dots"></div><span>雲端 Broker</span><div class="dots"></div><span>App</span><div class="dots"></div><span>家中區域網路</span></div>
   </div>
 </section>
 
 <!-- 11 互動模式 -->
-<section class="slide dark" data-env="dark" data-shot="modes" data-lamp="act:modes">
+<section class="slide" data-env="light" data-shot="modes" data-lamp="act:modes">
   <div class="col">
-    <div class="eyebrow in">互動模式</div>
     <h1 class="in">是得力助手，<br>也是寵物</h1>
     <div class="split in">
-      <div class="tile"><h3 style="font-size:1.9vw;display:inline-block">助手</h3><p style="color:#a1a1a6;font-size:1.2vw">工作時以助手為主，動作安靜而精準。</p></div>
-      <div class="tile"><h3 style="font-size:1.9vw;display:inline-block">寵物</h3><p style="color:#a1a1a6;font-size:1.2vw">偵測到停頓、離座返回或長時間專注，切換成寵物個性，搭配表情燈互動。</p></div>
+      <div class="tile"><h3 style="font-size:1.9vw;display:inline-block">助手</h3><p style="color:var(--quiet);font-size:1.2vw">陪伴使用者完成目標</p></div>
+      <div class="tile"><h3 style="font-size:1.9vw;display:inline-block">寵物</h3><p style="color:var(--quiet);font-size:1.2vw">工作之餘不只是冷冰冰的檯燈，更是一個惹人喜愛調皮蛋</p></div>
     </div>
   </div>
 </section>
@@ -335,7 +337,7 @@
 </section>
 
 <!-- 14 寵物個性：撒嬌與頑皮 -->
-<section class="slide dark" data-env="dark" data-shot="pet1" data-lamp="act:nuzzle">
+<section class="slide" data-env="light" data-shot="pet1" data-lamp="act:nuzzle">
   <div class="col">
     <div class="eyebrow in">寵物個性</div>
     <h1 class="in"><span class="warm">撒嬌</span>與<span class="warm">頑皮</span>。</h1>
@@ -348,7 +350,7 @@
 </section>
 
 <!-- 15 寵物個性：傲嬌、媽媽與得力助手 -->
-<section class="slide dark" data-env="dark" data-shot="pet2" data-lamp="act:tsundere">
+<section class="slide" data-env="light" data-shot="pet2" data-lamp="act:tsundere">
   <div class="col">
     <div class="eyebrow in">寵物個性</div>
     <h1 class="in"><span class="warm">傲嬌</span>、<span class="warm">媽媽</span>，<br>還有<span class="cool">得力助手</span>。</h1>
@@ -365,36 +367,25 @@
 <!-- 16 技術延伸性與隱私 -->
 <section class="slide" data-env="light" data-three="off">
   <div class="wide">
-    <div class="eyebrow in">技術延伸性與隱私</div>
-    <h2 class="in">守住隱私，<span class="cool">也走得更遠。</span></h2>
-    <div class="bento g4 in">
-      <div class="tile hl"><h3>本機辨識</h3><p>影像只在樹莓派上處理，不錄影、不上傳。</p></div>
-      <div class="tile hl"><h3>實體遮蓋片</h3><p>從物理上遮住鏡頭，由你決定。</p></div>
-      <div class="tile hl"><h3>TLS＋裝置憑證</h3><p>加密傳輸，Broker 只接受認證過的裝置。</p></div>
-      <div class="tile hl"><h3>一鍵清除</h3><p>App 隨時刪除所有統計資料。</p></div>
-    </div>
-    <div class="bento in" style="grid-template-columns:repeat(5,1fr);margin-top:1.1vw">
-      <div class="tile"><h3>學習報告</h3><p>每週專注時數、休息次數、熬夜天數。</p></div>
-      <div class="tile"><h3>智慧家庭</h3><p>Zigbee／Matter 離座省電。</p></div>
-      <div class="tile"><h3>多燈協作</h3><p>MQTT 交換座位狀態，延伸到智慧校園。</p></div>
-      <div class="tile"><h3>語音與 LLM</h3><p>語音助理與個性對話。</p></div>
-      <div class="tile"><h3>長者照護</h3><p>久坐或跌倒辨識，通知家人。</p></div>
+    <h2 class="in">隱私保護</h2>
+    <div class="bento g4 privacy in">
+      <div class="tile"><div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></div><h3>本機辨識</h3><p>影像只在樹莓派上處理，不錄影、不上傳。</p></div>
+      <div class="tile"><div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></div><h3>實體遮蓋片</h3><p>從物理上遮住鏡頭，由你決定。</p></div>
+      <div class="tile"><div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>TLS＋裝置憑證</h3><p>加密傳輸，Broker 只接受認證過的裝置。</p></div>
+      <div class="tile"><div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></div><h3>一鍵清除</h3><p>App 隨時刪除所有統計資料。</p></div>
     </div>
   </div>
 </section>
 
 <!-- 17 結語 -->
-<section class="slide dark center" data-env="dark" data-shot="outro" data-lamp="act:nod">
-  <div class="eyebrow in">結語</div>
-  <h1 class="in" style="max-width:78vw">精準可靠的照明助手，<br><span class="warm">有溫度的桌面陪伴。</span></h1>
-  <p class="lede in" style="margin-top:2.4vh;max-width:60vw">影像不出本機、雲端只收狀態與統計，讓 Lumo 在守住隱私的前提下陪著你。</p>
+<section class="slide center" data-env="light" data-shot="outro" data-lamp="act:nod">
+  <h1 class="in" style="max-width:78vw">精準可靠的照明助手，<br>有溫度的桌面陪伴。</h1>
 </section>
 
 <!-- 18 分工 -->
 <section class="slide passthrough" data-env="room" data-shot="team" data-lamp="pose:look_up light:0.8 eyes:1">
   <div class="col" style="max-width:38vw">
-    <div class="eyebrow in">分工</div>
-    <h2 class="in">謝謝聆聽。</h2>
+    <h2 class="in">報告結束</h2>
     <table class="spec in">
       <tr><th>組員</th><th>負責</th></tr>
       <tr><td><b>＿＿＿</b></td><td>＿＿＿＿＿＿</td></tr>
@@ -403,7 +394,6 @@
       <tr><td><b>＿＿＿</b></td><td>＿＿＿＿＿＿</td></tr>
       <tr><td><b>＿＿＿</b></td><td>＿＿＿＿＿＿</td></tr>
     </table>
-    <span class="hint in">拖曳畫面可自由旋轉視角，滾輪縮放</span>
   </div>
 </section>
 
