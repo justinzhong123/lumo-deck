@@ -25,7 +25,14 @@
   body[data-env="dark"] #veil { background: transparent; }
   body[data-env="light"] #veil { background: transparent; }
   body.showcase-active #veil { background: transparent !important; }
+  body.team-active #veil { background: transparent !important; }
   body.free #veil { opacity: .3; }
+  #teamBeam { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+  .slide[data-team] .col { position: relative; }
+  .slide[data-team].dark h2 { color: #fffaf2; text-shadow: 0 0 38px rgba(255,220,168,.28); }
+  .slide[data-team].dark .spec td { color: #f5f2ec; border-color: rgba(255,236,205,.16); }
+  .slide[data-team].dark .spec td b { color: #fffaf2; }
+  .slide[data-team].dark .spec th { color: rgba(255,236,205,.58); border-color: rgba(255,236,205,.24); }
 
   .slide { position: fixed; inset: 0; padding: 8vh 6.5vw; display: flex; flex-direction: column; justify-content: center; pointer-events: none; visibility: hidden; transition: color .6s; }
   .slide.active { visibility: visible; pointer-events: auto; }
@@ -102,12 +109,26 @@
   .btns { display: flex; gap: .7vw; flex-wrap: wrap; align-items: center; margin-top: 3vh; }
   .btns .btn-sep { width: 1px; height: 2.2vh; background: var(--line); margin: 0 .35vw; }
   .dark .btns .btn-sep { background: rgba(255,255,255,.22); }
-  .btn { pointer-events: auto; cursor: pointer; border: none; background: #e8e8ed; border-radius: 99px; padding: 1.2vh 1.5vw; font: 600 1.1vw var(--font); color: var(--ink); transition: all .25s; }
+  .btn { pointer-events: auto; cursor: pointer; border: none; background: #e8e8ed; border-radius: 99px; padding: 1.2vh 1.5vw; font: 600 1.1vw var(--font); color: var(--ink); transition: background-color .25s, color .25s; }
+  .slide:not(.active) .btn { pointer-events: none; }
   .btn:hover { background: #d9d9de; }
   .btn.on { background: var(--link); color: #fff; }
   .dark .btn { background: rgba(255,255,255,.12); color: #f5f5f7; backdrop-filter: blur(10px); }
   .dark .btn:hover { background: rgba(255,255,255,.22); }
   .dark .btn.on { background: #f5f5f7; color: #000; }
+  .ios-slider { pointer-events: auto; display: inline-flex; align-items: center; gap: .6vw; background: #e8e8ed; color: var(--ink); border-radius: 99px; padding: 1vh 1.15vw; transition: background-color .25s, color .25s; user-select: none; -webkit-user-select: none; }
+  .slide:not(.active) .ios-slider { pointer-events: none; }
+  .dark .ios-slider { background: rgba(255,255,255,.12); color: #f5f5f7; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .ios-slider-label { font: 600 1.05vw var(--font); white-space: nowrap; }
+  .ios-sun { width: 1.02vw; height: 1.02vw; min-width: 13px; min-height: 13px; flex-shrink: 0; opacity: .62; }
+  .ios-sun.hi { width: 1.24vw; height: 1.24vw; min-width: 16px; min-height: 16px; opacity: .92; }
+  .ios-range { -webkit-appearance: none; appearance: none; width: 8.6vw; min-width: 96px; height: 5px; border-radius: 99px; outline: none; cursor: pointer; background: linear-gradient(90deg, var(--link) 0%, var(--link) var(--val, 35%), rgba(0,0,0,.16) var(--val, 35%), rgba(0,0,0,.16) 100%); }
+  .dark .ios-range { background: linear-gradient(90deg, #ffffff 0%, #ffffff var(--val, 35%), rgba(255,255,255,.24) var(--val, 35%), rgba(255,255,255,.24) 100%); }
+  .ios-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 1.32vw; height: 1.32vw; min-width: 18px; min-height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); transition: transform .15s ease, box-shadow .15s ease; }
+  .ios-range::-webkit-slider-thumb:hover { transform: scale(1.06); }
+  .ios-range:active::-webkit-slider-thumb { transform: scale(1.12); box-shadow: 0 3px 10px rgba(0,0,0,.36), 0 0 0 .5px rgba(0,0,0,.12); }
+  .ios-range::-moz-range-thumb { width: 1.32vw; height: 1.32vw; min-width: 18px; min-height: 18px; border: none; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); transition: transform .15s ease, box-shadow .15s ease; }
+  .ios-range::-moz-range-track { height: 5px; border-radius: 99px; background: transparent; }
   .cta { pointer-events: auto; cursor: pointer; border: none; background: var(--link); color: #fff; border-radius: 99px; padding: 1.4vh 2vw; font: 600 1.2vw var(--font); }
   .cta:hover { background: #0077ed; }
   .ghost { color: #2997ff; font-weight: 600; font-size: 1.2vw; margin-left: 1.6vw; }
@@ -198,6 +219,37 @@
 <canvas id="stage"></canvas>
 <canvas id="stageFade"></canvas>
 <div id="veil"></div>
+<svg id="teamBeam" aria-hidden="true">
+  <defs>
+    <radialGradient id="teamBeamGrad" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="900">
+      <stop offset="0%" stop-color="#fff5de" stop-opacity="0.56"/>
+      <stop offset="18%" stop-color="#ffe8bf" stop-opacity="0.32"/>
+      <stop offset="56%" stop-color="#ffdfa8" stop-opacity="0.15"/>
+      <stop offset="86%" stop-color="#ffd796" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#ffd591" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="teamCoreGrad" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="760">
+      <stop offset="0%" stop-color="#fffaf0" stop-opacity="0.62"/>
+      <stop offset="22%" stop-color="#ffedc8" stop-opacity="0.24"/>
+      <stop offset="62%" stop-color="#ffe1ae" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#ffd99a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="teamHaloGrad" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="60">
+      <stop offset="0%" stop-color="#fff9eb" stop-opacity="0.52"/>
+      <stop offset="45%" stop-color="#ffe4b5" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ffd58c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="teamBeamBlur" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="teamCoreBlur" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+  <polygon id="teamBeamOuter" fill="url(#teamBeamGrad)" filter="url(#teamBeamBlur)"/>
+  <polygon id="teamBeamCore" fill="url(#teamCoreGrad)" filter="url(#teamCoreBlur)"/>
+  <circle id="teamBeamHalo" cx="0" cy="0" r="60" fill="url(#teamHaloGrad)"/>
+</svg>
 <div id="bar"></div>
 <div class="loading">Lumo 載入中…</div>
 
@@ -299,7 +351,7 @@
     <h2 class="in">Lumo與Raspberry Pi</h2>
   </div>
   <div class="tag below" data-anchor="pi" data-below="1"><b>Raspberry Pi</b><span>主控 · 影像辨識 · MQTT</span></div>
-  <div class="tag" data-anchor="cable"><b>單線整合</b><span>12V 電源 · UART 舵機匯流排 · I2C 感測</span></div>
+  <div class="tag" data-anchor="cable"><b>單線整合</b><span>UART 舵機匯流排 · I2C 感測</span></div>
   <div class="showcase-bottom">
     <div class="btns in">
       <button class="btn" data-act="sweep">全軸巡檢</button>
@@ -368,7 +420,7 @@
 <!-- 11 互動模式 -->
 <section class="slide" data-env="light" data-shot="modes" data-lamp="act:modes">
   <div class="col">
-    <h1 class="in">是得力助手，<br>也是寵物</h1>
+    <h1 class="in" style="white-space:nowrap">不只是得力助手，<br>更是你的小寵物</h1>
     <div class="split in">
       <div class="tile"><h3 style="font-size:1.9vw;display:inline-block">助手</h3><p style="color:var(--quiet);font-size:1.2vw">陪伴使用者完成目標</p></div>
       <div class="tile"><h3 style="font-size:1.9vw;display:inline-block">寵物</h3><p style="color:var(--quiet);font-size:1.2vw">工作之餘不只是冷冰冰的檯燈，更是一個惹人喜愛調皮蛋</p></div>
@@ -377,7 +429,7 @@
 </section>
 
 <!-- 12 助手功能：照明與追光 -->
-<section class="slide showcase" data-assist="1" data-env="room" data-shot="assist" data-lamp="act:focus">
+<section class="slide showcase" data-assist="1" data-env="room" data-shot="assist" data-lamp="act:assist_idle">
   <div class="showcase-top">
     <h2 class="in">基礎情境</h2>
   </div>
@@ -413,11 +465,17 @@
       <button class="btn" data-act="scene_book">書本</button>
       <button class="btn" data-act="scene_laptop">筆電</button>
       <button class="btn" data-act="scene_craft">手工</button>
-      <button class="btn" data-act="scene_ambient">環境補光</button>
       <button class="btn" data-act="scene_pomodoro">番茄鐘提醒</button>
       <span class="btn-sep" aria-hidden="true"></span>
       <button class="btn" data-orbit="toggle">360° 自動旋轉</button>
       <button class="btn" data-act="scene_reset">重設視角</button>
+      <span class="btn-sep" aria-hidden="true"></span>
+      <div class="ios-slider" id="ambientControl">
+        <span class="ios-slider-label">環境亮度</span>
+        <svg class="ios-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <input id="ambientSlider" class="ios-range" type="range" min="0" max="100" step="1" value="35" style="--val: 35%" aria-label="環境亮度">
+        <svg class="ios-sun hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.58 4.58l1.77 1.77M17.65 17.65l1.77 1.77M1.5 12H4M20 12h2.5M4.58 19.42l1.77-1.77M17.65 6.35l1.77-1.77"/></svg>
+      </div>
     </div>
     <p class="showcase-hint in">拖曳畫面可 360° 環景檢視・滾輪縮放</p>
   </div>
@@ -463,16 +521,16 @@
 </section>
 
 <!-- 17 分工 -->
-<section class="slide passthrough" data-env="room" data-shot="team" data-lamp="pose:look_up light:0.8 eyes:1">
+<section class="slide passthrough" data-team="1" data-env="light" data-shot="team" data-lamp="act:team_reveal">
   <div class="col" style="max-width:38vw">
     <h2 class="in">報告結束</h2>
     <table class="spec in">
       <tr><th>組員</th><th>負責</th></tr>
-      <tr><td><b>＿＿＿</b></td><td>＿＿＿＿＿＿</td></tr>
-      <tr><td><b>＿＿＿</b></td><td>＿＿＿＿＿＿</td></tr>
-      <tr><td><b>＿＿＿</b></td><td>＿＿＿＿＿＿</td></tr>
-      <tr><td><b>＿＿＿</b></td><td>＿＿＿＿＿＿</td></tr>
-      <tr><td><b>＿＿＿</b></td><td>＿＿＿＿＿＿</td></tr>
+      <tr><td><b>鐘士鈞</b></td><td>主題發想、投影片製作、上台報告</td></tr>
+      <tr><td><b>陳品耀</b></td><td>技術架構分析</td></tr>
+      <tr><td><b>麻歆婗</b></td><td>影片製作、影片分鏡設計</td></tr>
+      <tr><td><b>陳芊卉</b></td><td>影片製作</td></tr>
+      <tr><td><b>賴芊卉</b></td><td>影片製作、投影片分鏡設計</td></tr>
     </table>
   </div>
 </section>

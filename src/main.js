@@ -22,6 +22,7 @@ const POSES = {
   hero:     { base_yaw: 0, shoulder: 2, elbow: 6, head_pan: 0, head_tilt: 12 },
   curious:  { base_yaw: 0, shoulder: 6, elbow: 10, head_pan: 18, head_tilt: 20 },
 };
+const ASSIST_OFF_POSE = { base_yaw: 0, shoulder: 20, elbow: -42, head_pan: 0, head_tilt: 34 };
 const AXES = { base_yaw: [0, 1, 0], shoulder: [1, 0, 0], elbow: [1, 0, 0], head_pan: [0, 1, 0], head_tilt: [1, 0, 0] };
 
 // ---------- renderer / scene ----------
@@ -128,11 +129,28 @@ const darkBg = new THREE.Color("#050508");
 const darkFloor = new THREE.Color("#07070c");
 const tmpColor = new THREE.Color();
 const rgbColor = new THREE.Color();
+const COOL_LIGHT = new THREE.Color(0.62, 0.84, 1.00);
+const MID_LIGHT = new THREE.Color(0.98, 0.95, 0.90);
+const WARM_LIGHT = new THREE.Color(1.00, 0.68, 0.32);
+const lampColor = new THREE.Color();
+
+const SCENE_AMBIENT_DEFAULT = 0.35; // 35%: dim room (darkMix ≈ 0.81), baseline lamp gain 1.0
+const sceneAmbient = { v: SCENE_AMBIENT_DEFAULT, active: false };
+function sceneAmbientDark(a) {
+  return 1 - Math.pow(THREE.MathUtils.clamp(a, 0, 1), 1.6);
+}
+function sceneAmbientGain(a) {
+  // Darker room -> stronger lamp compensation; brighter room -> dimmer lamp output
+  return 0.06 + 1.49 * Math.pow(1 - THREE.MathUtils.clamp(a, 0, 1), 1.05);
+}
 
 function applyLight() {
   if (!lamp.ready) return;
   const { light, eyes, warmth } = lamp.state;
-  const c = new THREE.Color().setRGB(0.85 + 0.15 * warmth, 0.93 - 0.17 * warmth, 1.0 - 0.48 * warmth);
+  const w = THREE.MathUtils.clamp(warmth, 0, 1);
+  if (w <= 0.5) lampColor.copy(COOL_LIGHT).lerp(MID_LIGHT, w * 2);
+  else lampColor.copy(MID_LIGHT).lerp(WARM_LIGHT, (w - 0.5) * 2);
+  const c = lampColor;
   if (lamp.fx.rgb > 0.005) {
     rgbColor.setHSL(((lamp.fx.hue % 1) + 1) % 1, 1.0, 0.46);
     c.lerp(rgbColor, lamp.fx.rgb);
@@ -141,14 +159,17 @@ function applyLight() {
     lamp.eyeMat.emissive.setRGB(lamp.fx.eyeR, lamp.fx.eyeG, lamp.fx.eyeB);
   }
   const dm = darkMix.v;
+  const ambientScale = sceneAmbient.active ? sceneAmbientGain(sceneAmbient.v) : 1;
+  const effectiveLight = light * ambientScale;
   lamp.spot.color.copy(c);
-  lamp.spot.intensity = light * THREE.MathUtils.lerp(26, 28, dm);
+  lamp.spot.intensity = effectiveLight * THREE.MathUtils.lerp(26, 28, dm);
   lamp.spot.angle = lamp.state.beam;
   lamp.spot.penumbra = lamp.extra.follow > 0
     ? THREE.MathUtils.lerp(0.45, 0.78, dm)
     : (lamp.state.penumbra ?? 0.45);
   lamp.bulbMat.emissive.copy(c);
-  lamp.bulbMat.emissiveIntensity = 0.15 + light * THREE.MathUtils.lerp(2.2, 3.0, dm);
+  const bulbFloor = sceneAmbient.active ? 0.15 * Math.min(1, ambientScale * 1.4) : 0.15;
+  lamp.bulbMat.emissiveIntensity = bulbFloor + effectiveLight * THREE.MathUtils.lerp(2.2, 3.0, dm);
   lamp.eyeMat.emissiveIntensity = eyes * 2.5;
   if (lamp.extra.follow > 0 || lamp.extra.aimSpot > 0) {
     holder.updateMatrixWorld(true);
@@ -158,7 +179,7 @@ function applyLight() {
     lamp.spot.target.position.copy(followTargetLocal);
     deskGlow.position.set(followTarget.x, 0.11, followTarget.z);
     deskGlow.color.copy(c);
-    deskGlow.intensity = (lamp.extra.follow > 0 ? dm : Math.max(dm * 0.85, 0.22)) * light * 0.16;
+    deskGlow.intensity = (lamp.extra.follow > 0 ? dm : Math.max(dm * 0.85, 0.22)) * effectiveLight * 0.16;
   } else {
     lamp.spot.position.copy(lamp.defaultSpotPos);
     lamp.spot.target.position.copy(lamp.defaultSpotTarget);
@@ -447,19 +468,34 @@ const ACTS = {
   },
   nod() {
     stopLoop();
-    loop = gsap.timeline({ delay: 0.6 })
+    poseTo("hero", 0.9);
+    lightTo({ light: 0.6, eyes: 1, warmth: 0.6, beam: 0.62, penumbra: 0.45 }, 0.8);
+    loop = gsap.timeline({ delay: 0.95 })
       .to(lamp.angles, { head_tilt: 2, duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 1 });
   },
-  auto_on() { // 自動開燈：辦公椅上的人滑進來 -> 抬頭看你 -> 漸亮到 500 lux
+  assist_idle() { // #12 預設關燈待機（無人、燈光關閉、檯燈舉高不抬頭）
+    stopLoop();
+    setAssistCard("");
+    lamp.extra.breathe = 0;
+    gsap.killTweensOf(person.state);
+    gsap.killTweensOf(lamp.angles);
+    gsap.killTweensOf(lamp.state);
+    gsap.set(person.state, { slide: 0, look: 0, work: 0 });
+    gsap.set(lamp.angles, ASSIST_OFF_POSE);
+    gsap.set(lamp.state, { light: 0, eyes: 0, warmth: 0.62, beam: 0.58, penumbra: 0.45 });
+  },
+  auto_on() { // 自動開燈：辦公椅上的人滑進來 -> 偵測入座 -> 漸亮到 500 lux
     stopLoop();
     setAssistCard("auto_on");
     setAssistDark(0.86, 0.7);
     runShot({ ...SHOTS.assist, dur: 1.1 }, false);
     lamp.extra.breathe = 1;
     gsap.killTweensOf(person.state);
+    gsap.killTweensOf(lamp.angles);
+    gsap.killTweensOf(lamp.state);
     gsap.set(person.state, { slide: 0, look: 0, work: 0 });
-    gsap.set(lamp.angles, { base_yaw: 0, shoulder: 18, elbow: -36, head_pan: 0, head_tilt: -40 });
-    gsap.set(lamp.state, { light: 0, eyes: 0, warmth: 0.62, beam: 0.58 });
+    gsap.set(lamp.angles, ASSIST_OFF_POSE);
+    gsap.set(lamp.state, { light: 0, eyes: 0, warmth: 0.62, beam: 0.58, penumbra: 0.45 });
     loop = gsap.timeline()
       .to(person.state, { slide: 1, duration: 1.45, ease: "power3.out" }, 0.12)
       .to(lamp.angles, { base_yaw: -14, shoulder: 2, elbow: 14, head_pan: -8, head_tilt: 24, duration: 0.85, ease: "back.out(1.2)" }, 1.35)
@@ -469,25 +505,26 @@ const ACTS = {
       .to(lamp.angles, { ...POSES.work, base_yaw: -6, head_pan: -8, head_tilt: -12, duration: 1.1, ease: "power2.inOut" }, 2.2)
       .to(person.state, { work: 1, look: 0.15, duration: 0.75, ease: "power2.inOut" }, 2.35);
   },
-  auto_off() { // 自動關燈：辦公椅上的人滑出 -> 調暗到 20% -> 關燈並收回休息姿勢
+  auto_off() { // 自動關燈：辦公椅上的人滑出 -> 燈光慢慢暗下來 -> 檯燈舉高（不抬頭）
     stopLoop();
     setAssistCard("auto_off");
     setAssistDark(0.86, 0.7);
     runShot({ ...SHOTS.assist, dur: 1.1 }, false);
     lamp.extra.breathe = 1;
     gsap.killTweensOf(person.state);
+    gsap.killTweensOf(lamp.angles);
+    gsap.killTweensOf(lamp.state);
     if (person.state.slide < 0.85) {
       gsap.set(person.state, { slide: 1, look: 0.15, work: 1 });
       gsap.set(lamp.angles, { ...POSES.work, base_yaw: -6, head_pan: -8, head_tilt: -12 });
-      gsap.set(lamp.state, { light: 1.4, eyes: 1, warmth: 0.62, beam: 0.56 });
+      gsap.set(lamp.state, { light: 1.45, eyes: 1, warmth: 0.62, beam: 0.56, penumbra: 0.45 });
     }
-    loop = gsap.timeline()
+    loop = gsap.timeline({ onComplete: () => { lamp.extra.breathe = 0; } })
       .to(person.state, { work: 0, look: 0, duration: 0.3, ease: "power2.out" }, 0.05)
       .to(person.state, { slide: 0, duration: 1.35, ease: "power2.inOut" }, 0.25)
-      .to(lamp.angles, { base_yaw: 12, shoulder: 4, elbow: 6, head_pan: 10, head_tilt: 10, duration: 0.8, ease: "power2.inOut" }, 0.9)
-      .to(lamp.state, { light: 0.22, eyes: 0.55, duration: 0.85, ease: "power2.out" }, 1.65)
-      .to(lamp.state, { light: 0, eyes: 0, duration: 0.95, ease: "power2.inOut" }, 2.85)
-      .to(lamp.angles, { base_yaw: 0, shoulder: 18, elbow: -36, head_pan: 0, head_tilt: -40, duration: 1.25, ease: "power3.inOut" }, 2.9);
+      .to(lamp.state, { light: 0.25, eyes: 0.55, duration: 1.0, ease: "sine.inOut" }, 1.25)
+      .to(lamp.state, { light: 0, eyes: 0, duration: 1.0, ease: "sine.inOut" }, 2.25)
+      .to(lamp.angles, { ...ASSIST_OFF_POSE, duration: 1.3, ease: "power3.inOut" }, 3.2);
   },
   follow() { // 書寫追光：俯視 + 畫面變暗 + 只留檯燈光跟隨滑鼠照亮桌面
     stopLoop();
@@ -501,84 +538,61 @@ const ACTS = {
     lightTo({ light: 1.25, eyes: 1, warmth: 0.62, beam: 0.36 }, 0.85);
     aimAtDeskPoint(0.30, 0.17, true);
   },
-  assist_reset() { // 重設視角與預設狀態（維持昏暗環境）
+  assist_reset() { // 重設視角與預設關燈待機狀態（維持昏暗環境）
     stopLoop();
     setAssistCard("");
     setAssistDark(0.86, 0.7);
     gsap.killTweensOf(person.state);
     gsap.to(person.state, { slide: 0, work: 0, look: 0, duration: 0.65, ease: "power2.inOut" });
     runShot({ ...SHOTS.assist, dur: 1.0 }, false);
-    lamp.extra.breathe = 1;
-    ACTS.focus();
+    lamp.extra.breathe = 0;
+    gsap.to(lamp.angles, { ...ASSIST_OFF_POSE, duration: 0.95, ease: "power3.inOut", overwrite: "auto" });
+    gsap.to(lamp.state, { light: 0, eyes: 0, warmth: 0.62, beam: 0.58, penumbra: 0.45, duration: 0.7, ease: "power2.out", overwrite: "auto" });
   },
-  scene_book() { // 書本：暖白、高照度，聚焦在打開的書本上
+  scene_book() { // 書本：柔和暖色光，舒適均勻照亮打開的書本
     stopLoop();
     resetSceneOrbit();
     setSceneCard("scene_book");
-    setMoodTag("書本", "暖白 · 高照度");
+    setMoodTag("書本", "柔和暖色 · 護眼閱讀");
     laptopScreenKeep = false;
-    setSceneDark(0.82, true, 0.85);
+    applySceneAmbient(sceneAmbient.v, 0.6);
     runShot(SHOTS.scenes_book, false);
     lamp.extra.aimSpot = 1;
     lamp.extra.breathe = 0.5;
     gsap.to(followTarget, { x: 0.30, y: 0, z: 0.17, duration: 0.9, ease: "power2.inOut", overwrite: "auto" });
     loop = gsap.timeline()
       .to(lamp.angles, { base_yaw: 0, shoulder: 14, elbow: -10, head_pan: -4, head_tilt: -18, duration: 1.0, ease: "power3.inOut" }, 0)
-      .to(lamp.state, { light: 2.05, eyes: 1, warmth: 0.82, beam: 0.54, penumbra: 0.52, duration: 0.95, ease: "power2.out" }, 0.1);
+      .to(lamp.state, { light: 1.32, eyes: 1, warmth: 0.98, beam: 0.66, penumbra: 0.86, duration: 0.95, ease: "power2.out" }, 0.1);
   },
-  scene_laptop() { // 筆電：降低亮度、斜照鍵盤前緣，避免螢幕反光
+  scene_laptop() { // 筆電：稍微冷色、降低亮度斜照鍵盤前緣，避免螢幕反光
     stopLoop();
     resetSceneOrbit();
     setSceneCard("scene_laptop");
-    setMoodTag("筆電", "降低亮度 · 斜照防反光");
+    setMoodTag("筆電", "微冷柔光 · 斜照防反光");
     laptopScreenKeep = true;
-    setSceneDark(0.84, true, 0.85);
+    applySceneAmbient(sceneAmbient.v, 0.6);
     runShot(SHOTS.scenes_laptop, false);
     lamp.extra.aimSpot = 1;
     lamp.extra.breathe = 0.4;
     gsap.to(followTarget, { x: -0.06, y: 0, z: 0.19, duration: 1.0, ease: "power2.inOut", overwrite: "auto" });
     loop = gsap.timeline()
       .to(lamp.angles, { base_yaw: -38, shoulder: -4, elbow: 12, head_pan: -12, head_tilt: -16, duration: 1.05, ease: "power3.inOut" }, 0)
-      .to(lamp.state, { light: 0.65, eyes: 0.85, warmth: 0.48, beam: 0.48, penumbra: 0.84, duration: 0.95, ease: "power2.out" }, 0.1);
+      .to(lamp.state, { light: 0.72, eyes: 0.85, warmth: 0.08, beam: 0.52, penumbra: 0.86, duration: 0.95, ease: "power2.out" }, 0.1);
   },
-  scene_craft() { // 手工：低頭靠近桌面、最高亮度、緊縮聚光
+  scene_craft() { // 手工：低頭靠近桌面、冷暖中間色溫、高亮度緊縮聚光
     stopLoop();
     resetSceneOrbit();
     setSceneCard("scene_craft");
-    setMoodTag("手工", "最高亮度 · 緊縮聚光");
+    setMoodTag("手工", "冷暖中間色溫 · 緊縮聚光");
     laptopScreenKeep = false;
-    setSceneDark(0.86, true, 0.85);
+    applySceneAmbient(sceneAmbient.v, 0.6);
     runShot(SHOTS.scenes_craft, false);
     lamp.extra.aimSpot = 1;
     lamp.extra.breathe = 0;
     gsap.to(followTarget, { x: 0.27, y: 0, z: 0.14, duration: 0.85, ease: "power2.inOut", overwrite: "auto" });
     loop = gsap.timeline()
       .to(lamp.angles, { base_yaw: -6, shoulder: 18, elbow: 14, head_pan: -4, head_tilt: -30, duration: 1.0, ease: "power3.inOut" }, 0)
-      .to(lamp.state, { light: 2.8, eyes: 1, warmth: 0.10, beam: 0.23, penumbra: 0.15, duration: 0.9, ease: "power2.out" }, 0.15);
-  },
-  scene_ambient() { // 環境補光：昏暗環境中天色再轉暗，BH1750 偵測後自動漸亮補光
-    stopLoop();
-    resetSceneOrbit();
-    setSceneCard("scene_ambient");
-    setMoodTag("環境補光", "BH1750 偵測天色變暗自動補光");
-    laptopScreenKeep = false;
-    runShot(SHOTS.scenes_wide, false);
-    lamp.extra.aimSpot = 1;
-    lamp.extra.breathe = 0.6;
-    gsap.to(followTarget, { x: 0.18, y: 0, z: 0.12, duration: 0.7, ease: "power2.out", overwrite: "auto" });
-    gsap.killTweensOf(darkMix);
-    gsap.killTweensOf(darkBgMix);
-    gsap.set(darkMix, { v: 0.58 });
-    gsap.set(darkBgMix, { v: 0.58 });
-    setSceneDarkUi(true);
-    gsap.set(lamp.state, { light: 0.22, eyes: 0.65, warmth: 0.42, beam: 0.62, penumbra: 0.55 });
-    loop = gsap.timeline()
-      .to(lamp.angles, { base_yaw: -10, shoulder: 6, elbow: 2, head_pan: -6, head_tilt: -6, duration: 0.7, ease: "power2.out" }, 0)
-      .to(darkMix, { v: 0.94, duration: 2.1, ease: "sine.inOut" }, 0.5)
-      .to(darkBgMix, { v: 0.94, duration: 2.1, ease: "sine.inOut" }, 0.5)
-      .to(lamp.angles, { head_tilt: 4, duration: 0.35, ease: "power2.out" }, 1.2)
-      .to(lamp.angles, { base_yaw: -10, shoulder: 10, elbow: -4, head_pan: -6, head_tilt: -10, duration: 0.85, ease: "power2.inOut" }, 1.55)
-      .to(lamp.state, { light: 2.15, eyes: 1, warmth: 0.64, beam: 0.76, penumbra: 0.65, duration: 1.55, ease: "power2.out" }, 1.25);
+      .to(lamp.state, { light: 2.60, eyes: 1, warmth: 0.50, beam: 0.24, penumbra: 0.16, duration: 0.9, ease: "power2.out" }, 0.15);
   },
   scene_pomodoro() { // 番茄鐘提醒：螢幕倒數 5 秒，時間到顯示「休息時間到」並由檯燈配合提醒
     stopLoop();
@@ -586,7 +600,7 @@ const ACTS = {
     setSceneCard("scene_pomodoro");
     setMoodTag("");
     laptopScreenKeep = false;
-    setSceneDark(0.84, true, 0.75);
+    applySceneAmbient(sceneAmbient.v, 0.6);
     runShot(SHOTS.scenes_pomodoro, false);
     lamp.extra.aimSpot = 1;
     lamp.extra.breathe = 0.25;
@@ -610,23 +624,65 @@ const ACTS = {
         );
     });
   },
-  scene_reset() { // 重設視角與預設狀態（維持昏暗環境）
+  scene_reset() { // 重設視角與預設狀態（維持目前環境亮度設定）
     stopLoop();
     resetSceneOrbit();
     setSceneCard("");
     setMoodTag("");
     laptopScreenKeep = false;
-    setSceneDark(0.82, true, 0.7);
+    applySceneAmbient(sceneAmbient.v, 0.6);
     runShot({ ...SHOTS.scenes, from: null, dur: 0.95 }, false);
     lamp.extra.breathe = 1;
     gsap.to(lamp.state, { beam: 0.62, penumbra: 0.45, duration: 0.7, overwrite: "auto" });
     ACTS.modes();
   },
+  team_reveal(instant = false) { // #17：檯燈移到右下角同時變暗，開燈瞬間照亮左側文字
+    stopLoop();
+    gsap.killTweensOf(lamp.state);
+    gsap.killTweensOf(teamState);
+    const items = teamSlide ? teamSlide.querySelectorAll(".in") : [];
+    gsap.killTweensOf(items);
+    gsap.set(items, { y: 0, opacity: 0, filter: "brightness(0.35) blur(3px)" });
+    teamState.active = true;
+    teamState.beam = 0;
+    if (teamBeam) teamBeam.style.opacity = 0;
+    const targetPose = { base_yaw: -14, shoulder: -6, elbow: 12, head_pan: -4, head_tilt: -70 };
+    const onAt = instant ? 0.35 : 1.28;
+    if (instant) {
+      gsap.set(lamp.angles, targetPose);
+      gsap.set(lamp.state, { light: 0, eyes: 0.75, warmth: 0.76, beam: 0.86, penumbra: 0.72 });
+    }
+    loop = gsap.timeline();
+    if (!instant) {
+      loop
+        .to(lamp.state, { light: 0, eyes: 0.75, warmth: 0.76, beam: 0.86, penumbra: 0.72, duration: 0.45, ease: "power2.out" }, 0)
+        .to(lamp.angles, { ...targetPose, duration: 1.15, ease: "power2.inOut" }, 0);
+    }
+    loop
+      .to(lamp.state, { light: 2.35, eyes: 1, warmth: 0.76, beam: 0.86, penumbra: 0.72, duration: 0.14, ease: "power3.out" }, onAt)
+      .to(lamp.state, { light: 1.85, duration: 0.55, ease: "power2.out" }, onAt + 0.14)
+      .to(lamp.angles, { head_tilt: -73, duration: 0.16, ease: "power2.out" }, onAt)
+      .to(lamp.angles, { head_tilt: -70, duration: 0.5, ease: "sine.inOut" }, onAt + 0.16)
+      .to(teamState, { beam: 1.12, duration: 0.14, ease: "power3.out" }, onAt)
+      .to(teamState, { beam: 1.0, duration: 0.55, ease: "power2.out" }, onAt + 0.14)
+      .to(items, { opacity: 1, filter: "brightness(1.16) blur(0px)", duration: 0.22, stagger: 0.03, ease: "power2.out" }, onAt)
+      .to(items, { filter: "brightness(1) blur(0px)", duration: 0.55, ease: "power2.out", clearProps: "filter" }, onAt + 0.24);
+  },
 };
 
-// Slide 12, 13, 14 helpers: dark lighting, active card state, pomodoro HUD & mood tag
+// Slide 12, 13, 14, 17 helpers: dark lighting, active card state, pomodoro HUD, mood tag & team spotlight
 const assistSlide = document.querySelector("[data-assist]");
 const scenesSlide = document.querySelector("[data-scenes]");
+const teamSlide = document.querySelector("[data-team]");
+const teamCol = teamSlide ? teamSlide.querySelector(".col") : null;
+const teamBeam = document.getElementById("teamBeam");
+const teamBeamOuter = document.getElementById("teamBeamOuter");
+const teamBeamCore = document.getElementById("teamBeamCore");
+const teamBeamHalo = document.getElementById("teamBeamHalo");
+const teamBeamGrad = document.getElementById("teamBeamGrad");
+const teamCoreGrad = document.getElementById("teamCoreGrad");
+const teamHaloGrad = document.getElementById("teamHaloGrad");
+const teamState = { beam: 0, active: false };
 const pomoHud = document.getElementById("pomoHud");
 const pomoLabel = pomoHud ? pomoHud.querySelector(".pomo-label") : null;
 const pomoTime = pomoHud ? pomoHud.querySelector(".pomo-time") : null;
@@ -703,6 +759,45 @@ function setMoodTag(title, sub = "") {
     if (s) s.textContent = moodState.sub;
   });
 }
+const ambientControl = document.getElementById("ambientControl");
+const ambientSlider = document.getElementById("ambientSlider");
+function syncAmbientSliderUi(val) {
+  if (!ambientSlider) return;
+  const pct = Math.round(THREE.MathUtils.clamp(val, 0, 1) * 100);
+  ambientSlider.value = String(pct);
+  ambientSlider.style.setProperty("--val", `${pct}%`);
+}
+function applySceneAmbient(val, dur = 0) {
+  const clamped = THREE.MathUtils.clamp(val, 0, 1);
+  sceneAmbient.v = clamped;
+  syncAmbientSliderUi(clamped);
+  const dark = sceneAmbientDark(clamped);
+  const darkUi = dark > 0.58;
+  if (dur <= 0) {
+    gsap.killTweensOf(darkMix);
+    gsap.killTweensOf(darkBgMix);
+    darkMix.v = dark;
+    darkBgMix.v = dark;
+    setSceneDarkUi(darkUi);
+  } else {
+    gsap.to(darkMix, { v: dark, duration: dur, ease: "power2.inOut", overwrite: "auto" });
+    gsap.to(darkBgMix, { v: dark, duration: dur, ease: "power2.inOut", overwrite: "auto" });
+    setSceneDarkUi(darkUi);
+  }
+}
+if (ambientControl) {
+  ["pointerdown", "mousedown", "touchstart", "click", "wheel"].forEach((ev) => {
+    ambientControl.addEventListener(ev, (e) => e.stopPropagation());
+  });
+}
+if (ambientSlider) {
+  syncAmbientSliderUi(SCENE_AMBIENT_DEFAULT);
+  ambientSlider.addEventListener("input", () => {
+    applySceneAmbient(parseFloat(ambientSlider.value) / 100, 0);
+  });
+  ambientSlider.addEventListener("change", () => ambientSlider.blur());
+  ambientSlider.addEventListener("pointerup", () => ambientSlider.blur());
+}
 function setSceneDarkUi(on) {
   document.body.classList.toggle("follow-dark", on);
   if (scenesSlide) scenesSlide.classList.toggle("dark", on);
@@ -718,28 +813,98 @@ function setAssistDark(amount, dur = 0.85) {
   const on = amount > 0.05;
   document.body.classList.toggle("follow-dark", on);
   if (assistSlide) assistSlide.classList.toggle("dark", on);
-  if (scenesSlide) scenesSlide.classList.remove("dark");
+  if (scenesSlide && !scenesSlide.classList.contains("leaving")) scenesSlide.classList.remove("dark");
 }
 function setFollowDark(on, dur = 0.85) {
   gsap.to(darkMix, { v: on ? 1 : 0, duration: dur, ease: "power2.inOut", overwrite: "auto" });
   gsap.to(darkBgMix, { v: on ? 1 : 0, duration: dur, ease: "power2.inOut", overwrite: "auto" });
   document.body.classList.toggle("follow-dark", on);
-  if (assistSlide) assistSlide.classList.toggle("dark", on);
-  if (scenesSlide && !on) scenesSlide.classList.remove("dark");
+  if (assistSlide && (on || !assistSlide.classList.contains("leaving"))) assistSlide.classList.toggle("dark", on);
+  if (scenesSlide && !on && !scenesSlide.classList.contains("leaving")) scenesSlide.classList.remove("dark");
+  if (teamSlide && !on && !teamSlide.classList.contains("leaving")) teamSlide.classList.remove("dark");
+}
+function setTeamDark(on, dur = 1.15) {
+  gsap.to(darkMix, { v: on ? 0.90 : 0, duration: dur, ease: "power2.inOut", overwrite: "auto" });
+  gsap.to(darkBgMix, { v: on ? 1.0 : 0, duration: dur, ease: on ? "power3.out" : "power2.inOut", overwrite: "auto" });
+  document.body.classList.toggle("follow-dark", on);
+  document.body.classList.toggle("team-active", on);
+  if (teamSlide) teamSlide.classList.toggle("dark", on);
+  if (assistSlide && on && !assistSlide.classList.contains("leaving")) assistSlide.classList.remove("dark");
+  if (scenesSlide && on && !scenesSlide.classList.contains("leaving")) scenesSlide.classList.remove("dark");
+}
+const beamBulbV = new THREE.Vector3();
+const beamMouthV = new THREE.Vector3();
+function updateTeamBeam() {
+  if (!teamBeam) return;
+  if (!teamState.active || !lamp.ready || teamState.beam <= 0.001) {
+    teamBeam.style.opacity = 0;
+    return;
+  }
+  const w = window.innerWidth, h = window.innerHeight;
+  lamp.joints.head_tilt.updateWorldMatrix(true, false);
+  // Start slightly forward of the bulb right at the lampshade opening so no glow bleeds onto the back of the shade
+  beamMouthV.copy(lamp.defaultSpotTarget).sub(lamp.defaultSpotPos).normalize().multiplyScalar(0.055).add(lamp.defaultSpotPos);
+  beamBulbV.copy(beamMouthV).applyMatrix4(lamp.joints.head_tilt.matrixWorld);
+  beamBulbV.project(camera);
+  if (beamBulbV.z >= 1) { teamBeam.style.opacity = 0; return; }
+  const bx = (beamBulbV.x * 0.5 + 0.5) * w;
+  const by = (-beamBulbV.y * 0.5 + 0.5) * h;
+
+  const rect = teamCol ? teamCol.getBoundingClientRect() : { left: w * 0.065, right: w * 0.44, top: h * 0.24, bottom: h * 0.76 };
+  const padY = h * 0.14;
+  const topY = Math.max(-h * 0.08, rect.top - padY);
+  const botY = Math.min(h * 1.08, rect.bottom + padY);
+  const farX = -w * 0.12;
+  const targetX = rect.left;
+  const dx = Math.max(40, bx - targetX);
+  const tFar = (bx - farX) / dx;
+  const farTopY = by + (topY - by) * tFar;
+  const farBotY = by + (botY - by) * tFar;
+
+  const ap = Math.max(16, Math.min(34, w * 0.022));
+  const outerPts = `${bx.toFixed(1)},${(by - ap).toFixed(1)} ${farX.toFixed(1)},${farTopY.toFixed(1)} ${farX.toFixed(1)},${farBotY.toFixed(1)} ${bx.toFixed(1)},${(by + ap).toFixed(1)}`;
+  teamBeamOuter.setAttribute("points", outerPts);
+
+  const coreTopY = by + ((rect.top - h * 0.02) - by) * tFar;
+  const coreBotY = by + ((rect.bottom + h * 0.02) - by) * tFar;
+  const coreAp = ap * 0.52;
+  const corePts = `${bx.toFixed(1)},${(by - coreAp).toFixed(1)} ${farX.toFixed(1)},${coreTopY.toFixed(1)} ${farX.toFixed(1)},${coreBotY.toFixed(1)} ${bx.toFixed(1)},${(by + coreAp).toFixed(1)}`;
+  teamBeamCore.setAttribute("points", corePts);
+
+  const rad = Math.hypot(bx - rect.left * 0.35, Math.max(by - topY, botY - by)) * 1.22;
+  teamBeamGrad.setAttribute("cx", bx.toFixed(1));
+  teamBeamGrad.setAttribute("cy", by.toFixed(1));
+  teamBeamGrad.setAttribute("r", rad.toFixed(1));
+
+  teamCoreGrad.setAttribute("cx", bx.toFixed(1));
+  teamCoreGrad.setAttribute("cy", by.toFixed(1));
+  teamCoreGrad.setAttribute("r", (rad * 0.88).toFixed(1));
+
+  const haloR = Math.max(36, w * 0.036);
+  const hx = bx - haloR * 0.25;
+  teamHaloGrad.setAttribute("cx", hx.toFixed(1));
+  teamHaloGrad.setAttribute("cy", by.toFixed(1));
+  teamHaloGrad.setAttribute("r", haloR.toFixed(1));
+  teamBeamHalo.setAttribute("cx", hx.toFixed(1));
+  teamBeamHalo.setAttribute("cy", by.toFixed(1));
+  teamBeamHalo.setAttribute("r", haloR.toFixed(1));
+
+  teamBeam.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  teamBeam.style.opacity = Math.min(1, teamState.beam).toFixed(3);
 }
 function applyDarkMix() {
   const e = ENVS[envName] || ENVS.room;
   const dm = darkMix.v;
   const bgMix = darkBgMix.v;
-  if (dm <= 0.0005 && bgMix <= 0.0005 && !desk.laptopScreen) return;
+  if (!sceneAmbient.active && dm <= 0.0005 && bgMix <= 0.0005 && !desk.laptopScreen) return;
   tmpColor.set(e.bg).lerp(darkBg, bgMix);
   scene.background.copy(tmpColor);
   scene.fog.color.copy(tmpColor);
   tmpColor.set(e.floor).lerp(darkFloor, bgMix);
   studioMat.color.copy(tmpColor);
-  hemi.intensity = THREE.MathUtils.lerp(e.hemi, 0.045, dm);
+  hemi.intensity = THREE.MathUtils.lerp(e.hemi, teamState.active ? 0.14 : 0.045, dm);
   key.intensity = THREE.MathUtils.lerp(e.key, 0.0, dm);
-  rimL.intensity = THREE.MathUtils.lerp(e.rim, 0.10, dm);
+  rimL.intensity = THREE.MathUtils.lerp(e.rim, teamState.active ? 0.65 : 0.10, dm);
   if (desk.laptopScreen && desk.laptopScreen.material) {
     desk.laptopScreen.material.emissiveIntensity = laptopScreenKeep
       ? 0.65
@@ -820,7 +985,7 @@ const SHOTS = {
   scenes_craft:    { t: [0.22, 0.14, 0.06], az: 24, el: 28, d: 2.15, sx: 0.50, sy: 0.56, dur: 1.0, free: 1, orbit: 1 },
   scenes_wide:     { t: [0.15, 0.14, 0.05], az: 24, el: 28, d: 2.45, sx: 0.50, sy: 0.56, dur: 1.0, free: 1, orbit: 1 },
   scenes_pomodoro: { t: [0.22, 0.18, 0.04], az: 22, el: 24, d: 2.40, sx: 0.50, sy: 0.60, dur: 1.0, free: 1, orbit: 1 },
-  team:     { t: [0.08, 0.08, 0.02], az: 24, el: 30, d: 2.7, sx: 0.7, sy: 0.52, dur: 2.6, free: 1 },
+  team:     { t: LAMP_MID, az: 58, el: 7, d: 2.6, sx: 0.82, sy: 0.78, dur: 1.25, free: 1 },
 };
 function resolveT(t) { return t === "head" ? headPos().toArray() : t; }
 let shotTl = null;
@@ -961,11 +1126,21 @@ function goTo(i, instant = false) {
   gsap.killTweensOf(el);
   gsap.set(el, { opacity: 1 });
   el.classList.remove("leaving");
-  if (prev && prev !== el && !instant) {
+  if (instant) {
+    slides.forEach((s) => {
+      if (s !== el && s.classList.contains("leaving")) {
+        gsap.killTweensOf(s);
+        s.classList.remove("leaving", "dark");
+        gsap.set(s, { opacity: 0 });
+      }
+    });
+  } else if (prev && prev !== el) {
     prev.classList.add("leaving");
     gsap.killTweensOf(prev);
+    gsap.killTweensOf(prev.querySelectorAll(".in"));
     gsap.to(prev, { opacity: 0, duration: 0.35, ease: "power1.out", onComplete: () => {
-      prev.classList.remove("leaving"); gsap.set(prev, { opacity: 1 });
+      prev.classList.remove("leaving");
+      if (!prev.classList.contains("active")) prev.classList.remove("dark");
     } });
   }
   document.body.classList.toggle("showcase-active", el.classList.contains("showcase"));
@@ -980,11 +1155,21 @@ function goTo(i, instant = false) {
     });
   }
   stopPomodoroTimer();
+  if (!el.dataset.team) {
+    document.body.classList.remove("team-active");
+    teamState.active = false;
+    gsap.killTweensOf(teamState);
+    teamState.beam = 0;
+    if (teamBeam) teamBeam.style.opacity = 0;
+  }
+  sceneAmbient.active = !!el.dataset.scenes;
   if (el.dataset.assist) {
     setAssistDark(0.86, instant ? 0 : 0.7);
   } else if (el.dataset.scenes) {
-    if (assistSlide) assistSlide.classList.remove("dark");
-    setSceneDark(0.82, true, instant ? 0 : 0.7);
+    if (assistSlide && !assistSlide.classList.contains("leaving")) assistSlide.classList.remove("dark");
+    applySceneAmbient(SCENE_AMBIENT_DEFAULT, instant ? 0 : 0.7);
+  } else if (el.dataset.team) {
+    setTeamDark(true, instant ? 0 : 1.15);
   } else {
     setFollowDark(false, instant ? 0 : 0.45);
   }
@@ -997,7 +1182,12 @@ function goTo(i, instant = false) {
   gsap.set(person.state, { slide: 0, look: 0, work: 0 });
   // text entrance
   const items = el.querySelectorAll(".in");
-  gsap.fromTo(items, { y: 36, opacity: 0, filter: "blur(6px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: instant ? 0 : 1.0, stagger: 0.08, ease: "power3.out", delay: instant ? 0 : 0.25, clearProps: "filter" });
+  if (el.dataset.team) {
+    gsap.killTweensOf(items);
+    gsap.set(items, { y: 0, opacity: 0, filter: "brightness(0.35) blur(3px)" });
+  } else {
+    gsap.fromTo(items, { y: 36, opacity: 0, filter: "blur(6px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: instant ? 0 : 1.0, stagger: 0.08, ease: "power3.out", delay: instant ? 0 : 0.25, clearProps: "filter" });
+  }
   el.querySelectorAll(".grow").forEach((b) => {
     gsap.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power3.out", delay: 0.4, transformOrigin: "left center" });
   });
@@ -1030,7 +1220,7 @@ function goTo(i, instant = false) {
     gsap.to(rig.state, { on: 0, draw: 0, pulse: 0, duration: instant ? 0 : 0.4, ease: "power2.in" });
   }
   gsap.to(lamp.state, { beam: 0.62, penumbra: 0.45, duration: dur || 0.01 });
-  if (c.act && ACTS[c.act]) { ACTS[c.act](); }
+  if (c.act && ACTS[c.act]) { ACTS[c.act](instant); }
   else { poseTo(c.pose, dur || 0.01); lightTo({ light: c.light, eyes: c.eyes, warmth: c.warmth }, dur || 0.01); }
   // video autoplay
   document.querySelectorAll("video").forEach((v) => { if (!el.contains(v)) v.pause(); });
@@ -1134,6 +1324,7 @@ gsap.ticker.add((time, deltaMs) => {
   if (lamp.ready) link.update(rig.anchors.link, nas.portWorld(v3), now);
   renderer.render(scene, camera);
   placeTags();
+  updateTeamBeam();
 });
 loadLamp();
 goTo(current, true);
@@ -1143,4 +1334,4 @@ function closeVideo() { overlay.classList.remove("open"); overlay.querySelector(
 document.querySelectorAll("[data-video]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); openVideo(); }));
 overlay.addEventListener("click", (e) => { if (e.target === overlay) closeVideo(); });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeVideo(); }, true);
-window.__deck = { rig, nas, link, person, followTarget, darkMix, goTo, ACTS, lamp, slides, cam, setFree, holder, applyViewOffset, camPos: () => [camera.position.toArray(), controls.target.toArray(), freeView] };
+window.__deck = { rig, nas, link, person, followTarget, darkMix, sceneAmbient, applySceneAmbient, goTo, ACTS, lamp, slides, cam, setFree, holder, applyViewOffset, camPos: () => [camera.position.toArray(), controls.target.toArray(), freeView] };
